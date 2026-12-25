@@ -1,5 +1,6 @@
 import { BlurView } from 'expo-blur';
-import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { GlassView, isGlassEffectAPIAvailable, isLiquidGlassAvailable } from 'expo-glass-effect';
+import { useEffect, useState } from 'react';
 import { Platform, StyleSheet, View, type ViewProps } from 'react-native';
 
 import { useTheme } from '../theme';
@@ -7,14 +8,22 @@ import { useTheme } from '../theme';
 function detectLiquidGlass(): boolean {
   if (Platform.OS !== 'ios') return false;
   try {
-    return isLiquidGlassAvailable();
+    return isLiquidGlassAvailable() && isGlassEffectAPIAvailable();
   } catch {
     return false;
   }
 }
 
-/** True on iOS 26+, where the system renders real Liquid Glass. */
+/**
+ * True on iOS 26+, where the system renders real Liquid Glass.
+ *
+ * Liquid Glass stops rendering when it, or any view above it, has an opacity
+ * below 1. Where this is true, move and scale glass instead of fading it, and
+ * use the `visible` prop to let the system fade the material itself.
+ */
 export const LIQUID_GLASS = detectLiquidGlass();
+
+const MATERIALIZE_SECONDS = 0.22;
 
 export interface GlassProps extends ViewProps {
   radius?: number;
@@ -25,6 +34,11 @@ export interface GlassProps extends ViewProps {
   variant?: 'regular' | 'clear';
   /** For panels full of text: a heavier frost where Liquid Glass is missing. */
   dense?: boolean;
+  /**
+   * Fades the material in and out natively on Liquid Glass, which a parent's
+   * opacity cannot do. The fallback ignores it: fade its parent instead.
+   */
+  visible?: boolean;
 }
 
 /**
@@ -37,16 +51,31 @@ export function Glass({
   interactive,
   variant = 'regular',
   dense,
+  visible,
   style,
   children,
   ...rest
 }: GlassProps) {
   const theme = useTheme();
+  // Start without the material for one frame, so a glass that mounts visible still fades in.
+  const [settled, setSettled] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setSettled(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   if (LIQUID_GLASS) {
     return (
       <GlassView
-        glassEffectStyle={variant}
+        glassEffectStyle={
+          visible === undefined
+            ? variant
+            : {
+                style: visible && settled ? variant : 'none',
+                animate: true,
+                animationDuration: MATERIALIZE_SECONDS,
+              }
+        }
         tintColor={tint}
         isInteractive={interactive}
         style={[{ borderRadius: radius, borderCurve: 'continuous' }, style]}

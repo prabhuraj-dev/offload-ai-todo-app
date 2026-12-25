@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
+  ZoomIn,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -33,17 +34,20 @@ export function EmptyState({ icon, title, body }: EmptyStateProps) {
   const orbStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * float.value }] }));
 
   return (
-    <Animated.View entering={FadeIn.duration(400).delay(120)} style={styles.wrap}>
-      <Animated.View style={orbStyle}>
-        <Glass radius={36} style={styles.orb}>
-          {icon}
-        </Glass>
+    <View style={styles.wrap}>
+      {/* The orb scales in rather than fading: Liquid Glass cannot be faded from a parent. */}
+      <Animated.View entering={ZoomIn.springify().damping(16).delay(120)}>
+        <Animated.View style={orbStyle}>
+          <Glass radius={36} style={styles.orb}>
+            {icon}
+          </Glass>
+        </Animated.View>
       </Animated.View>
-      <View style={styles.text}>
+      <Animated.View entering={FadeIn.duration(400).delay(180)} style={styles.text}>
         <Text style={[typography.title, styles.center, { color: theme.text }]}>{title}</Text>
         <Text style={[typography.subhead, styles.center, { color: theme.textSecondary }]}>{body}</Text>
-      </View>
-    </Animated.View>
+      </Animated.View>
+    </View>
   );
 }
 

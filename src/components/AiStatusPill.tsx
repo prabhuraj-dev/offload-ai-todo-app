@@ -11,7 +11,7 @@ import Animated, {
 } from 'react-native-reanimated';
 
 import { spacing, springs, type as typography, useTheme } from '../theme';
-import { Glass } from './Glass';
+import { Glass, LIQUID_GLASS } from './Glass';
 import { PressableScale } from './PressableScale';
 
 export type AiNotice =
@@ -45,32 +45,37 @@ export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
   }, [notice, visible]);
 
   const style = useAnimatedStyle(() => ({
-    opacity: visible.value,
+    // Liquid Glass cannot be faded from a parent: there the material fades itself and only the content dims.
+    opacity: LIQUID_GLASS ? 1 : visible.value,
     transform: [
       { translateY: interpolate(visible.value, [0, 1], [12, 0]) },
       { scale: interpolate(visible.value, [0, 1], [0.94, 1]) },
     ],
   }));
 
+  const contentStyle = useAnimatedStyle(() => ({ opacity: LIQUID_GLASS ? visible.value : 1 }));
+
   if (!shown) return null;
   const failed = shown.kind === 'error';
 
   return (
     <Animated.View pointerEvents="box-none" style={[styles.wrap, style]}>
-      <Glass radius={20} style={styles.pill} accessibilityLiveRegion="polite">
-        {failed ? (
-          <CircleAlert size={15} color={theme.danger} strokeWidth={2.4} />
-        ) : (
-          <Sparkles size={15} color={theme.accent} strokeWidth={2.4} />
-        )}
-        <Text numberOfLines={1} style={[typography.footnote, styles.text, { color: theme.text }]}>
-          {shown.message}
-        </Text>
-        {failed ? (
-          <PressableScale accessibilityLabel="Retry sorting" hitSlop={10} haptic="light" onPress={onRetry}>
-            <Text style={[typography.footnote, styles.retry, { color: theme.accent }]}>Retry</Text>
-          </PressableScale>
-        ) : null}
+      <Glass radius={20} visible={!!notice} style={styles.pill} accessibilityLiveRegion="polite">
+        <Animated.View style={[styles.content, contentStyle]}>
+          {failed ? (
+            <CircleAlert size={15} color={theme.danger} strokeWidth={2.4} />
+          ) : (
+            <Sparkles size={15} color={theme.accent} strokeWidth={2.4} />
+          )}
+          <Text numberOfLines={1} style={[typography.footnote, styles.text, { color: theme.text }]}>
+            {shown.message}
+          </Text>
+          {failed ? (
+            <PressableScale accessibilityLabel="Retry sorting" hitSlop={10} haptic="light" onPress={onRetry}>
+              <Text style={[typography.footnote, styles.retry, { color: theme.accent }]}>Retry</Text>
+            </PressableScale>
+          ) : null}
+        </Animated.View>
       </Glass>
     </Animated.View>
   );
@@ -78,9 +83,9 @@ export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center', paddingHorizontal: spacing.sm },
-  pill: {
-    height: 40,
-    maxWidth: '100%',
+  pill: { height: 40, maxWidth: '100%' },
+  content: {
+    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,

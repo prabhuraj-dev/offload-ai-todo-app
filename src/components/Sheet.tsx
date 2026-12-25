@@ -1,5 +1,13 @@
 import { type ReactNode, useEffect, useState } from 'react';
-import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import {
+  Keyboard,
+  type LayoutChangeEvent,
+  Pressable,
+  StyleSheet,
+  Text,
+  useWindowDimensions,
+  View,
+} from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, {
@@ -13,7 +21,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { radii, spacing, springs, type as typography, useTheme } from '../theme';
-import { Glass } from './Glass';
+import { Glass, LIQUID_GLASS } from './Glass';
 
 interface SheetProps {
   visible: boolean;
@@ -39,6 +47,8 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
   const [mounted, setMounted] = useState(visible);
   const progress = useSharedValue(0);
   const drag = useSharedValue(0);
+  // How far below its resting place the panel waits while hidden: fully off screen once measured.
+  const travel = useSharedValue(windowHeight);
   const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
 
   // Mount on the same render that asks to show, and unmount once the exit animation ends.
@@ -84,13 +94,18 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
     return {
       transform: [
         {
-          translateY:
-            interpolate(progress.value, [0, 1], [windowHeight * 0.6, 0]) + drag.value + keyboardLift,
+          translateY: interpolate(progress.value, [0, 1], [travel.value, 0]) + drag.value + keyboardLift,
         },
       ],
-      opacity: interpolate(progress.value, [0, 0.4], [0, 1], 'clamp'),
+      // Liquid Glass cannot be faded from a parent, so there the panel only slides.
+      opacity: LIQUID_GLASS ? 1 : interpolate(progress.value, [0, 0.4], [0, 1], 'clamp'),
     };
   });
+
+  const onPanelLayout = (event: LayoutChangeEvent) => {
+    // Room for the gap below the panel and for its shadow.
+    travel.set(event.nativeEvent.layout.height + bottomGap + 48);
+  };
 
   if (!mounted) return null;
 
@@ -106,6 +121,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
+        onLayout={onPanelLayout}
         style={[
           styles.panelWrap,
           { bottom: bottomGap, maxHeight: windowHeight - insets.top - 24 - bottomGap },
