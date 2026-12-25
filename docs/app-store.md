@@ -1,0 +1,96 @@
+# App Store submission guide
+
+Everything needed to take Offload from this repo to the App Store.
+The listing text itself lives in [store.config.json](../store.config.json) and is pushed with `eas metadata:push`.
+
+## Before the first build
+
+1. Join the Apple Developer Program with the Apple ID that will own the app.
+2. Make this GitHub repository public, or host [privacy.md](privacy.md) somewhere public and update the URLs in `store.config.json` and `src/lib/links.ts`.
+   The App Store requires a privacy policy URL that anyone can open.
+3. Sign in to Expo: `npx eas-cli@latest login`.
+4. Link the project: `npx eas-cli@latest init`.
+   This writes the project ID into `app.json`.
+
+## Build and upload
+
+```bash
+npx eas-cli@latest build --platform ios --profile production
+```
+
+```bash
+npx eas-cli@latest submit --platform ios --profile production
+```
+
+The first build asks to sign in to Apple and creates the distribution certificate and provisioning profile for `com.prabhuraj.offload`.
+The first submit creates the app record in App Store Connect.
+Build numbers are managed by EAS and increase on every production build.
+
+## Push the listing
+
+```bash
+npx eas-cli@latest metadata:push
+```
+
+This fills in the name, subtitle, description, keywords, categories, age rating and URLs from `store.config.json`.
+EAS Metadata does not upload screenshots or the review contact, so finish those in App Store Connect.
+
+## Finish in App Store Connect
+
+### Screenshots
+
+At least one set of 6.9 inch iPhone screenshots is required (1320 x 2868 pixels).
+Take them in the iPhone 17 Pro Max simulator with Cmd+S.
+Suggested set:
+
+1. The board in light mode with three or four groups of todos.
+2. The composer with a todo being typed and the keyboard up.
+3. The "Sorting with Claude" pill while AI files new todos.
+4. A todo lifted mid-drag between two groups.
+5. The Done view.
+6. The board in dark mode.
+
+The app is iPhone only, so no iPad screenshots are needed.
+
+### App Privacy answers
+
+Answer "No, we do not collect data from this app".
+Offload has no server, no analytics and no tracking, and the privacy manifest in `app.json` declares the same.
+Todo text sent to Claude or OpenAI goes from the device to the user's own API account with that provider, at the user's explicit request, and the developer never receives it.
+
+### Export compliance
+
+Already answered in the build: `ITSAppUsesNonExemptEncryption` is `false`, because the app only uses the HTTPS and Keychain encryption built into iOS.
+
+### Content rights and age rating
+
+The app contains no third party content.
+The age rating questionnaire is answered with "None" throughout, which gives a 4+ rating.
+
+### Pricing
+
+Free, all territories, unless you decide otherwise.
+
+### Review contact
+
+Add your own name, phone number and email under App Review Information.
+
+### Notes for the reviewer
+
+Paste this into the Notes field:
+
+```
+Offload is a todo list that runs entirely on the device. There is no account and no sign in, so no demo credentials are needed.
+
+Everything works without AI: add todos, choose "I'll pick the groups" on the first run, create groups, drag todos between groups by holding a row, and check them off to move them to the Done view.
+
+AI sorting is optional and uses the user's own API key from Anthropic (Claude) or OpenAI, entered in the app and stored in the iOS Keychain. The app clearly states, before the user turns it on, that the text of their todos is sent to the provider they picked. Requests go directly from the device to that provider. We operate no server and collect no data.
+
+To test AI sorting, choose "Let AI sort it" on the first run (or Settings > AI sorting), paste a Claude or OpenAI API key, then add five or more todos. The app files them into groups a moment later.
+```
+
+## Releasing an update
+
+1. Bump `version` in `app.json` and in `store.config.json`.
+2. Update `releaseNotes` in `store.config.json`.
+3. Build, submit and push the metadata again with the three commands above.

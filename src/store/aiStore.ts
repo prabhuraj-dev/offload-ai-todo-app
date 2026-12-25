@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 
 import type { AiErrorCode } from '../ai/types';
-import { deleteApiKey, getApiKey, setApiKey } from './secureKey';
+import { deleteApiKey, forgetKeysFromPreviousInstall, getApiKey, setApiKey } from './secureKey';
 import type { AiProvider } from './types';
 
 interface AiState {
@@ -33,6 +33,7 @@ export const useAiStore = create<AiState>()((set) => ({
   lastResult: null,
 
   loadKeys: async () => {
+    await forgetKeysFromPreviousInstall().catch(() => undefined);
     const [anthropic, openai] = await Promise.all([
       getApiKey('anthropic').catch(() => null),
       getApiKey('openai').catch(() => null),

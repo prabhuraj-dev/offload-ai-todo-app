@@ -1,3 +1,4 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
@@ -34,4 +35,18 @@ export async function deleteApiKey(provider: AiProvider): Promise<void> {
     return;
   }
   await SecureStore.deleteItemAsync(keyName(provider), options);
+}
+
+const INSTALL_MARKER = 'offload.installed.v1';
+
+/**
+ * iOS keeps Keychain items when an app is deleted, while the rest of its data
+ * goes. On the first launch of a fresh install, drop any key a previous install
+ * left behind, so deleting the app really does forget everything.
+ */
+export async function forgetKeysFromPreviousInstall(): Promise<void> {
+  if (!native) return;
+  if (await AsyncStorage.getItem(INSTALL_MARKER)) return;
+  await Promise.all([deleteApiKey('anthropic'), deleteApiKey('openai')]);
+  await AsyncStorage.setItem(INSTALL_MARKER, '1');
 }

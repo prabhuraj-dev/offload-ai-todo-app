@@ -1,6 +1,6 @@
-import { ChevronRight, Plus, RefreshCw } from 'lucide-react-native';
+import { ArrowUpRight, ChevronRight, Plus, RefreshCw } from 'lucide-react-native';
 import { useState } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import appConfig from '../../../app.json';
 import { organize } from '../../ai/organizer';
@@ -10,6 +10,7 @@ import { Sheet } from '../../components/Sheet';
 import { Card, Divider, SectionLabel } from '../../components/ui';
 import { confirm } from '../../lib/confirm';
 import { haptics } from '../../lib/haptics';
+import { links } from '../../lib/links';
 import { useAiStore } from '../../store/aiStore';
 import { countOpen } from '../../store/logic';
 import { useTodoStore } from '../../store/todoStore';
@@ -205,6 +206,33 @@ export function SettingsSheet({ visible, onClose, onEditCategory, onNewCategory 
               style={styles.row}
             >
               <Text style={[typography.body, styles.rowText, { color: theme.danger }]}>Erase everything</Text>
+            </PressableScale>
+          </Card>
+        </View>
+
+        <View>
+          <SectionLabel>About</SectionLabel>
+          <Card>
+            <PressableScale
+              accessibilityRole="link"
+              accessibilityLabel="Privacy policy"
+              scaleTo={0.98}
+              onPress={() => void Linking.openURL(links.privacy)}
+              style={styles.row}
+            >
+              <Text style={[typography.body, styles.rowText, { color: theme.text }]}>Privacy policy</Text>
+              <ArrowUpRight size={16} color={theme.textTertiary} strokeWidth={2.4} />
+            </PressableScale>
+            <Divider />
+            <PressableScale
+              accessibilityRole="link"
+              accessibilityLabel="Help and feedback"
+              scaleTo={0.98}
+              onPress={() => void Linking.openURL(links.support)}
+              style={styles.row}
+            >
+              <Text style={[typography.body, styles.rowText, { color: theme.text }]}>Help and feedback</Text>
+              <ArrowUpRight size={16} color={theme.textTertiary} strokeWidth={2.4} />
             </PressableScale>
           </Card>
         </View>
