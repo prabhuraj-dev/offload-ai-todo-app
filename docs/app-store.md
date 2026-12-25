@@ -40,15 +40,22 @@ EAS Metadata does not upload screenshots or the review contact, so finish those 
 ### Screenshots
 
 At least one set of 6.9 inch iPhone screenshots is required (1320 x 2868 pixels).
-Take them in the iPhone 17 Pro Max simulator with Cmd+S.
-Suggested set:
+A ready set is in `docs/screenshots/`:
 
-1. The board in light mode with three or four groups of todos.
-2. The composer with a todo being typed and the keyboard up.
-3. The "Sorting with Claude" pill while AI files new todos.
-4. A todo lifted mid-drag between two groups.
-5. The Done view.
-6. The board in dark mode.
+- `iphone-6.9/` holds the seven screenshots at 1320 x 2868, the size App Store Connect asks for.
+- `iphone-6.3/` holds the same screenshots at 1206 x 2622, exactly as the simulator rendered them.
+
+The 6.9 inch set is the 6.3 inch capture scaled up by 9 percent, because the test simulator was a 6.3 inch iPhone.
+For pixel-exact 6.9 inch screenshots, run the app in an iPhone Pro Max simulator and capture again with Cmd+S.
+All files are opaque PNGs, since App Store Connect rejects screenshots with transparency.
+
+1. `01-board.png` - the board in light mode with four groups of todos.
+2. `02-composer.png` - a todo being typed with the keyboard up.
+3. `03-sorting.png` - the "Sorting with Claude" pill while AI files a new todo.
+4. `04-drag.png` - a todo lifted mid-drag between two groups.
+5. `05-done.png` - the Done view.
+6. `06-dark.png` - the board in dark mode.
+7. `07-settings.png` - Settings, with AI sorting and groups.
 
 The app is iPhone only, so no iPad screenshots are needed.
 
