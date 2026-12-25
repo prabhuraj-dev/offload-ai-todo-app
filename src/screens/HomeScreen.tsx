@@ -233,17 +233,9 @@ export function HomeScreen() {
       {/* Softens content as it scrolls under the status bar and floating controls. */}
       <LinearGradient
         pointerEvents="none"
-        colors={[theme.fade[0], theme.fade[1]]}
-        locations={[0.35, 1]}
+        colors={[theme.background, theme.backgroundClear]}
+        locations={[0.4, 1]}
         style={[styles.topFade, { height: topInset + spacing.lg }]}
-      />
-
-      {/* The same at the bottom, so rows dissolve before they reach the composer. */}
-      <LinearGradient
-        pointerEvents="none"
-        colors={[theme.fade[1], theme.fade[0]]}
-        locations={[0, 0.7]}
-        style={[styles.bottomFade, { height: composerHeight + spacing.xl }]}
       />
 
       <View style={[styles.topBar, { top: topBarTop }]}>
@@ -313,7 +305,6 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingTop: spacing.sm, paddingBottom: spacing.lg, paddingHorizontal: spacing.xs, gap: 2 },
   topFade: { position: 'absolute', top: 0, left: 0, right: 0 },
-  bottomFade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   topBar: {
     position: 'absolute',
     left: spacing.lg,

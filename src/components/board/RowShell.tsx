@@ -10,7 +10,7 @@ import Animated, {
   withSpring,
 } from 'react-native-reanimated';
 
-import { radii, springs, useTheme } from '../../theme';
+import { radii, springs, useTheme, withAlpha } from '../../theme';
 import { useBoard } from './BoardContext';
 
 interface RowShellProps {
@@ -79,7 +79,6 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
     return {
       opacity: enter.value,
       zIndex: lift.value > 0.01 ? 100 : 0,
-      shadowOpacity: lift.value * 0.24,
       transform: [
         {
           translateY:
@@ -93,14 +92,19 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
 
   return (
     <GestureDetector gesture={pan}>
-      <Animated.View style={[styles.shell, { height, shadowColor: theme.shadow }, shellStyle]}>
+      <Animated.View style={[styles.shell, { height }, shellStyle]}>
         {draggable ? (
           <Animated.View
             pointerEvents="none"
             style={[
               StyleSheet.absoluteFill,
               styles.raised,
-              { backgroundColor: theme.surfaceRaised },
+              {
+                backgroundColor: theme.surfaceRaised,
+                boxShadow: [
+                  { offsetX: 0, offsetY: 10, blurRadius: 28, color: withAlpha(theme.shadow, 0.24) },
+                ],
+              },
               raisedStyle,
             ]}
           />
@@ -117,8 +121,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 10 },
   },
   raised: { borderRadius: radii.row, borderCurve: 'continuous' },
 });

@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { ArrowUp, Plus, Sparkles } from 'lucide-react-native';
 import { type ComponentRef, type ReactNode, type RefObject, useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Platform, StyleSheet, TextInput, View } from 'react-native';
@@ -15,7 +16,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { haptics } from '../lib/haptics';
 import { MAX_TODO_LENGTH } from '../store/logic';
 import type { Category } from '../store/types';
-import { spacing, springs, type as typography, useTheme } from '../theme';
+import { spacing, springs, type as typography, useTheme, withAlpha } from '../theme';
 import { ChipRow } from './CategoryChip';
 import { Glass } from './Glass';
 import { PressableScale } from './PressableScale';
@@ -43,6 +44,9 @@ export type TextInputRef = ComponentRef<typeof TextInput>;
 
 export const COMPOSER_HEIGHT = 54;
 
+/** How far above the dock the list starts dissolving. */
+const FADE_LEAD = 44;
+
 export function Composer({
   inputRef,
   aiMode,
@@ -58,6 +62,7 @@ export function Composer({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const [text, setText] = useState('');
+  const [dockHeight, setDockHeight] = useState(COMPOSER_HEIGHT);
   const hasText = text.trim().length > 0;
   const send = useSharedValue(0);
   const pop = useSharedValue(0);
@@ -66,10 +71,13 @@ export function Composer({
     send.set(withSpring(hasText ? 1 : 0, springs.snappy));
   }, [hasText, send]);
 
-  const submit = () => {
-    if (!hasText) return;
-    onSubmit(text);
+  const submit = (value: string) => {
+    if (value.trim().length === 0) return;
+    // Empty the field first: it ignores a clear that arrives after newer
+    // keystrokes, so the clear must not wait behind the list re-rendering.
+    inputRef.current?.clear();
     setText('');
+    onSubmit(value);
     haptics.light();
     pop.set(withSequence(withTiming(1, { duration: 90 }), withSpring(0, springs.bouncy)));
   };
@@ -92,8 +100,19 @@ export function Composer({
       // With the keyboard up, the home-indicator gap is no longer needed.
       offset={{ closed: 0, opened: bottomGap - spacing.sm }}
       style={[styles.dock, { bottom: bottomGap }]}
-      onLayout={(event: LayoutChangeEvent) => onHeightChange(event.nativeEvent.layout.height + bottomGap)}
+      onLayout={(event: LayoutChangeEvent) => {
+        const { height } = event.nativeEvent.layout;
+        setDockHeight(height);
+        onHeightChange(height + bottomGap);
+      }}
     >
+      {/* Rows dissolve before they reach the dock. The fade rides with it, so it holds above the keyboard too. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[theme.backgroundClear, theme.background]}
+        locations={[0, FADE_LEAD / (FADE_LEAD + dockHeight + bottomGap)]}
+        style={[styles.fade, { bottom: -bottomGap }]}
+      />
       {accessory ? (
         <View pointerEvents="box-none" style={styles.accessory}>
           {accessory}
@@ -109,7 +128,12 @@ export function Composer({
           />
         </View>
       ) : null}
-      <View style={[styles.shadow, { shadowColor: theme.shadow }]}>
+      <View
+        style={[
+          styles.shadow,
+          { boxShadow: [{ offsetX: 0, offsetY: 8, blurRadius: 32, color: withAlpha(theme.shadow, 0.16) }] },
+        ]}
+      >
         <Glass radius={COMPOSER_HEIGHT / 2} style={styles.bar}>
           <Animated.View style={leadingStyle}>
             <LeadingIcon size={20} color={aiMode ? theme.accent : theme.textSecondary} strokeWidth={2.2} />
@@ -119,7 +143,9 @@ export function Composer({
             accessibilityLabel="New todo"
             value={text}
             onChangeText={setText}
-            onSubmitEditing={submit}
+            // The field's own text: return can be pressed before the last
+            // keystrokes have reached React state.
+            onSubmitEditing={(event) => submit(event.nativeEvent.text)}
             placeholder={placeholder}
             placeholderTextColor={theme.textTertiary}
             selectionColor={theme.accent}
@@ -134,7 +160,7 @@ export function Composer({
             <PressableScale
               accessibilityLabel="Add todo"
               scaleTo={0.88}
-              onPress={submit}
+              onPress={() => submit(text)}
               style={[styles.send, { backgroundColor: theme.accent }]}
             >
               <ArrowUp size={20} color={theme.onAccent} strokeWidth={2.8} />
@@ -148,14 +174,11 @@ export function Composer({
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: spacing.md, right: spacing.md },
+  fade: { position: 'absolute', left: -spacing.md, right: -spacing.md, top: -FADE_LEAD },
   accessory: { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: spacing.sm },
   chips: { marginBottom: spacing.sm, marginHorizontal: -spacing.md },
-  shadow: {
-    borderRadius: COMPOSER_HEIGHT / 2,
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 8 },
-  },
+  // A box shadow is drawn from the view's shape, so it stays cheap on a see-through view.
+  shadow: { borderRadius: COMPOSER_HEIGHT / 2 },
   bar: {
     height: COMPOSER_HEIGHT,
     flexDirection: 'row',

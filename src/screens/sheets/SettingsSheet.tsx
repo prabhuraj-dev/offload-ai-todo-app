@@ -14,7 +14,7 @@ import { links } from '../../lib/links';
 import { useAiStore } from '../../store/aiStore';
 import { countOpen } from '../../store/logic';
 import { useTodoStore } from '../../store/todoStore';
-import { categoryColors, spacing, type as typography, useTheme } from '../../theme';
+import { categoryColors, radii, spacing, type as typography, useTheme } from '../../theme';
 import { AiKeyForm } from './AiKeyForm';
 
 interface SettingsSheetProps {
@@ -248,8 +248,15 @@ export function SettingsSheet({ visible, onClose, onEditCategory, onNewCategory 
 }
 
 const styles = StyleSheet.create({
-  scroll: { flexGrow: 0 },
-  content: { paddingHorizontal: spacing.xl, gap: spacing.xl, paddingBottom: spacing.sm },
+  // Reaches the sheet's bottom edge, so rows scroll out under its curve instead of stopping short.
+  scroll: {
+    flexGrow: 0,
+    marginBottom: -spacing.xl,
+    borderBottomLeftRadius: radii.sheet,
+    borderBottomRightRadius: radii.sheet,
+    borderCurve: 'continuous',
+  },
+  content: { paddingHorizontal: spacing.xl, gap: spacing.xl, paddingBottom: spacing.xl + spacing.sm },
   row: {
     minHeight: 54,
     flexDirection: 'row',

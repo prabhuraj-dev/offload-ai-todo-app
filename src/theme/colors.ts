@@ -18,8 +18,8 @@ export interface Palette {
   glassFallbackDense: string;
   glassBorder: string;
   scrim: string;
-  /** Background color at full and zero alpha, for edge fades over scrolling content. */
-  fade: readonly [string, string];
+  /** The background at zero alpha, for edge fades over scrolling content. */
+  backgroundClear: string;
   accent: string;
   onAccent: string;
   danger: string;
@@ -43,7 +43,7 @@ export const palettes: Record<Scheme, Palette> = {
     glassFallbackDense: 'rgba(250,249,255,0.9)',
     glassBorder: 'rgba(255,255,255,0.85)',
     scrim: 'rgba(15,12,32,0.28)',
-    fade: ['rgba(243,241,251,0.94)', 'rgba(243,241,251,0)'],
+    backgroundClear: 'rgba(243,241,251,0)',
     accent: '#6A4DFF',
     onAccent: '#FFFFFF',
     danger: '#E5484D',
@@ -65,7 +65,7 @@ export const palettes: Record<Scheme, Palette> = {
     glassFallbackDense: 'rgba(26,24,42,0.9)',
     glassBorder: 'rgba(255,255,255,0.16)',
     scrim: 'rgba(0,0,0,0.5)',
-    fade: ['rgba(10,9,18,0.92)', 'rgba(10,9,18,0)'],
+    backgroundClear: 'rgba(10,9,18,0)',
     accent: '#9C89FF',
     onAccent: '#0A0912',
     danger: '#FF6369',
@@ -91,3 +91,9 @@ export type CategoryColor = keyof typeof categoryColors;
 export const categoryColorKeys = Object.keys(categoryColors) as CategoryColor[];
 
 export const INBOX_COLOR = '#9A96AD';
+
+/** A `#RRGGBB` color at the given opacity, for shadows and washes. */
+export function withAlpha(hex: string, alpha: number): string {
+  const value = parseInt(hex.slice(1), 16);
+  return `rgba(${(value >> 16) & 255},${(value >> 8) & 255},${value & 255},${alpha})`;
+}

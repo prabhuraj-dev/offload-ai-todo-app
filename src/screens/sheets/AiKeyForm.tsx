@@ -51,6 +51,7 @@ export function AiKeyForm({
   const [error, setError] = useState<string | null>(null);
   const shake = useSharedValue(0);
   const name = providerLabels[provider];
+  const keyLinkLabel = `Get ${/^[aeiou]/i.test(name) ? 'an' : 'a'} ${name} API key`;
   const editing = !hasKey || replacing;
 
   // Switching provider starts a fresh draft.
@@ -177,11 +178,11 @@ export function AiKeyForm({
       {editing ? (
         <PressableScale
           accessibilityRole="link"
-          accessibilityLabel={`Get a ${name} API key`}
+          accessibilityLabel={keyLinkLabel}
           onPress={() => void Linking.openURL(providerKeyPages[provider])}
           style={styles.link}
         >
-          <Text style={[typography.footnote, { color: theme.accent }]}>Get a {name} API key</Text>
+          <Text style={[typography.footnote, { color: theme.accent }]}>{keyLinkLabel}</Text>
           <ExternalLink size={13} color={theme.accent} strokeWidth={2.4} />
         </PressableScale>
       ) : null}

@@ -3,7 +3,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { haptics } from '../lib/haptics';
-import { springs, type as typography, useTheme } from '../theme';
+import { springs, type as typography, useTheme, withAlpha } from '../theme';
 import { Glass } from './Glass';
 
 export interface Segment<T extends string> {
@@ -57,7 +57,7 @@ export function SegmentedControl<T extends string>({
             height: height - PADDING * 2,
             borderRadius: (height - PADDING * 2) / 2,
             backgroundColor: theme.scheme === 'dark' ? 'rgba(255,255,255,0.18)' : 'rgba(255,255,255,0.95)',
-            shadowColor: theme.shadow,
+            boxShadow: [{ offsetX: 0, offsetY: 2, blurRadius: 10, color: withAlpha(theme.shadow, 0.12) }],
           },
           thumbStyle,
         ]}
@@ -128,9 +128,6 @@ const styles = StyleSheet.create({
     left: PADDING,
     top: PADDING,
     borderCurve: 'continuous',
-    shadowOpacity: 0.12,
-    shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 },
   },
   segment: { height: '100%', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 5 },
   label: { fontWeight: '600', fontSize: 14 },
