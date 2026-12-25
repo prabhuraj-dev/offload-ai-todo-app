@@ -168,7 +168,7 @@ export function HomeScreen() {
 
   const topBarTop = insets.top + spacing.xs + 2;
   const topInset = topBarTop + TOP_BAR_HEIGHT + spacing.md;
-  const topFadeHeight = topInset + spacing.xl;
+  const topFadeHeight = topInset + spacing.lg;
   const showEmpty = view === 'active' ? open === 0 : done === 0;
 
   const header = (
@@ -231,11 +231,11 @@ export function HomeScreen() {
         />
       </Animated.View>
 
-      {/* Rows are gone by the time they reach the floating controls, and dissolve just below them. */}
+      {/* Rows dissolve as they pass under the floating controls and are gone before the status bar. */}
       <LinearGradient
         pointerEvents="none"
         colors={[theme.background, theme.backgroundClear]}
-        locations={[(topBarTop + TOP_BAR_HEIGHT) / topFadeHeight, 1]}
+        locations={[(topBarTop + TOP_BAR_HEIGHT * 0.7) / topFadeHeight, 1]}
         style={[styles.topFade, { height: topFadeHeight }]}
       />
 

@@ -55,6 +55,8 @@ interface BoardProps {
 
 /** Distance from a screen edge at which a dragged row starts scrolling the list. */
 const EDGE_ZONE = 96;
+/** How far a row picked up inside an edge zone must head for that edge before the list scrolls. */
+const EDGE_INTENT = 12;
 const MAX_SCROLL_PER_FRAME = 16;
 
 export function Board({
@@ -95,6 +97,9 @@ export function Board({
   const dragStartScroll = useSharedValue(0);
   const dragTranslation = useSharedValue(0);
   const fingerY = useSharedValue(0);
+  const fingerStartY = useSharedValue(0);
+  const topArmed = useSharedValue(false);
+  const bottomArmed = useSharedValue(false);
 
   // A shared value, not a ref: the context is captured by worklets, which freeze plain objects.
   const stagger = useSharedValue(true);
@@ -148,9 +153,14 @@ export function Board({
     updateDrag();
     const topEdge = topInset + EDGE_ZONE * 0.4;
     const bottomEdge = viewportHeight.value - bottomInset;
+    const inTop = fingerY.value < topEdge;
+    const inBottom = fingerY.value > bottomEdge - EDGE_ZONE;
+    // A row lifted near an edge stays put: that edge scrolls only once the finger heads for it, or returns to it.
+    if (!inTop || fingerY.value < fingerStartY.value - EDGE_INTENT) topArmed.set(true);
+    if (!inBottom || fingerY.value > fingerStartY.value + EDGE_INTENT) bottomArmed.set(true);
     let speed = 0;
-    if (fingerY.value < topEdge) speed = -Math.min(1, (topEdge - fingerY.value) / EDGE_ZONE);
-    else if (fingerY.value > bottomEdge - EDGE_ZONE) {
+    if (inTop && topArmed.value) speed = -Math.min(1, (topEdge - fingerY.value) / EDGE_ZONE);
+    else if (inBottom && bottomArmed.value) {
       speed = Math.min(1, (fingerY.value - (bottomEdge - EDGE_ZONE)) / EDGE_ZONE);
     }
     if (speed === 0) return;
@@ -176,6 +186,9 @@ export function Board({
         dragTranslation.set(0);
         dragTop.set(top);
         fingerY.set(absoluteY);
+        fingerStartY.set(absoluteY);
+        topArmed.set(false);
+        bottomArmed.set(false);
         dragKey.set(key);
         runOnJS(haptics.medium)();
         runOnJS(setAutoScroll)(true);
