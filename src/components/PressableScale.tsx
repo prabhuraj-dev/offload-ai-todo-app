@@ -37,11 +37,11 @@ export function PressableScale({
       accessibilityRole="button"
       disabled={disabled}
       onPressIn={(event) => {
-        pressed.value = withSpring(1, springs.snappy);
+        pressed.set(withSpring(1, springs.snappy));
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        pressed.value = withSpring(0, springs.snappy);
+        pressed.set(withSpring(0, springs.snappy));
         onPressOut?.(event);
       }}
       onPress={(event) => {

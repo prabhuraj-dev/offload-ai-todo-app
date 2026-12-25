@@ -1,5 +1,5 @@
 import { Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ChipRow } from '../../components/CategoryChip';
@@ -25,11 +25,12 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
   const deleteTodo = useTodoStore((s) => s.deleteTodo);
   const [text, setText] = useState('');
 
-  useEffect(() => {
+  // Reset the draft only when a different todo is opened.
+  const [syncedId, setSyncedId] = useState<string | null>(null);
+  if (syncedId !== todoId) {
+    setSyncedId(todoId);
     if (todo) setText(todo.text);
-    // Reset the draft only when a different todo is opened.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todoId]);
+  }
 
   const save = () => {
     if (todoId) updateTodoText(todoId, text);

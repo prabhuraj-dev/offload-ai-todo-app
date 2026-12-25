@@ -40,7 +40,10 @@ export function Button({ label, onPress, loading, disabled, variant = 'primary',
       onPress={onPress}
       style={[
         styles.button,
-        { backgroundColor: background, borderColor: variant === 'primary' ? 'transparent' : theme.surfaceBorder },
+        {
+          backgroundColor: background,
+          borderColor: variant === 'primary' ? 'transparent' : theme.surfaceBorder,
+        },
         style,
       ]}
     >
@@ -70,7 +73,9 @@ export function Field({ style, ...props }: TextInputProps) {
 
 export function SectionLabel({ children }: { children: string }) {
   const theme = useTheme();
-  return <Text style={[typography.caption, styles.sectionLabel, { color: theme.textSecondary }]}>{children}</Text>;
+  return (
+    <Text style={[typography.caption, styles.sectionLabel, { color: theme.textSecondary }]}>{children}</Text>
+  );
 }
 
 /** A rounded frosted container for grouped rows inside sheets. */

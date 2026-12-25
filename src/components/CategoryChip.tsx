@@ -28,7 +28,10 @@ export function CategoryChip({ label, color, selected, onPress }: ChipProps) {
       ]}
     >
       <View style={[styles.dot, { backgroundColor: selected ? '#FFFFFF' : color }]} />
-      <Text numberOfLines={1} style={[typography.footnote, styles.label, { color: selected ? '#FFFFFF' : theme.text }]}>
+      <Text
+        numberOfLines={1}
+        style={[typography.footnote, styles.label, { color: selected ? '#FFFFFF' : theme.text }]}
+      >
         {label}
       </Text>
     </PressableScale>
@@ -47,7 +50,14 @@ interface ChipRowProps {
 }
 
 /** A horizontally scrolling row of group chips, ending in an optional "new group" chip. */
-export function ChipRow({ categories, selectedId, onSelect, includeInbox, onAdd, inset = spacing.lg }: ChipRowProps) {
+export function ChipRow({
+  categories,
+  selectedId,
+  onSelect,
+  includeInbox,
+  onAdd,
+  inset = spacing.lg,
+}: ChipRowProps) {
   const theme = useTheme();
   return (
     <ScrollView
@@ -57,7 +67,12 @@ export function ChipRow({ categories, selectedId, onSelect, includeInbox, onAdd,
       contentContainerStyle={[styles.row, { paddingHorizontal: inset }]}
     >
       {includeInbox ? (
-        <CategoryChip label="Inbox" color={INBOX_COLOR} selected={selectedId === null} onPress={() => onSelect(null)} />
+        <CategoryChip
+          label="Inbox"
+          color={INBOX_COLOR}
+          selected={selectedId === null}
+          onPress={() => onSelect(null)}
+        />
       ) : null}
       {categories.map((category) => (
         <CategoryChip

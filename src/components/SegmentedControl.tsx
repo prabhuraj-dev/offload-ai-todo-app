@@ -33,11 +33,14 @@ export function SegmentedControl<T extends string>({
   plain = false,
 }: SegmentedControlProps<T>) {
   const theme = useTheme();
-  const index = Math.max(0, segments.findIndex((s) => s.value === value));
+  const index = Math.max(
+    0,
+    segments.findIndex((s) => s.value === value),
+  );
   const position = useSharedValue(index);
 
   useEffect(() => {
-    position.value = withSpring(index, springs.snappy);
+    position.set(withSpring(index, springs.snappy));
   }, [index, position]);
 
   const thumbStyle = useAnimatedStyle(() => ({
@@ -74,11 +77,23 @@ export function SegmentedControl<T extends string>({
             }}
             style={[styles.segment, { width: segmentWidth }]}
           >
-            <Text style={[typography.footnote, styles.label, { color: selected ? theme.text : theme.textSecondary }]}>
+            <Text
+              style={[
+                typography.footnote,
+                styles.label,
+                { color: selected ? theme.text : theme.textSecondary },
+              ]}
+            >
               {segment.label}
             </Text>
             {segment.badge ? (
-              <Text style={[typography.caption, styles.badge, { color: selected ? theme.textSecondary : theme.textTertiary }]}>
+              <Text
+                style={[
+                  typography.caption,
+                  styles.badge,
+                  { color: selected ? theme.textSecondary : theme.textTertiary },
+                ]}
+              >
                 {segment.badge > 99 ? '99+' : segment.badge}
               </Text>
             ) : null}

@@ -1,7 +1,12 @@
 import { CircleCheck, ExternalLink } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withSequence, withTiming } from 'react-native-reanimated';
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withSequence,
+  withTiming,
+} from 'react-native-reanimated';
 
 import { AiError, providerKeyHints, providerKeyPages, providerLabels, verifyKey } from '../../ai';
 import { PressableScale } from '../../components/PressableScale';
@@ -27,7 +32,11 @@ const PROVIDERS: { value: AiProvider; label: string }[] = [
 ];
 
 /** Picks a provider, checks the user's API key against it, and stores it in the Keychain. */
-export function AiKeyForm({ onDone, submitLabel = 'Turn on AI sorting', showSubmitWhenSaved = true }: AiKeyFormProps) {
+export function AiKeyForm({
+  onDone,
+  submitLabel = 'Turn on AI sorting',
+  showSubmitWhenSaved = true,
+}: AiKeyFormProps) {
   const theme = useTheme();
   const provider = useTodoStore((s) => s.settings.aiProvider);
   const setAiProvider = useTodoStore((s) => s.setAiProvider);
@@ -44,20 +53,25 @@ export function AiKeyForm({ onDone, submitLabel = 'Turn on AI sorting', showSubm
   const name = providerLabels[provider];
   const editing = !hasKey || replacing;
 
-  useEffect(() => {
+  // Switching provider starts a fresh draft.
+  const [draftProvider, setDraftProvider] = useState(provider);
+  if (draftProvider !== provider) {
+    setDraftProvider(provider);
     setKey('');
     setReplacing(false);
     setError(null);
-  }, [provider]);
+  }
 
   const fail = (message: string) => {
     setError(message);
     haptics.error();
-    shake.value = withSequence(
-      withTiming(-7, { duration: 50 }),
-      withTiming(7, { duration: 50 }),
-      withTiming(-4, { duration: 50 }),
-      withTiming(0, { duration: 50 }),
+    shake.set(
+      withSequence(
+        withTiming(-7, { duration: 50 }),
+        withTiming(7, { duration: 50 }),
+        withTiming(-4, { duration: 50 }),
+        withTiming(0, { duration: 50 }),
+      ),
     );
   };
 
@@ -94,7 +108,13 @@ export function AiKeyForm({ onDone, submitLabel = 'Turn on AI sorting', showSubm
 
   return (
     <View style={styles.form}>
-      <SegmentedControl plain segments={PROVIDERS} value={provider} onChange={setAiProvider} segmentWidth={120} />
+      <SegmentedControl
+        plain
+        segments={PROVIDERS}
+        value={provider}
+        onChange={setAiProvider}
+        segmentWidth={120}
+      />
 
       {editing ? (
         <Animated.View style={shakeStyle}>
@@ -120,8 +140,14 @@ export function AiKeyForm({ onDone, submitLabel = 'Turn on AI sorting', showSubm
       ) : (
         <View style={[styles.saved, { backgroundColor: theme.surface, borderColor: theme.surfaceBorder }]}>
           <CircleCheck size={20} color={theme.success} strokeWidth={2.4} />
-          <Text style={[typography.body, styles.savedLabel, { color: theme.text }]}>{name} key saved</Text>
-          <PressableScale accessibilityLabel={`Replace ${name} key`} hitSlop={8} onPress={() => setReplacing(true)}>
+          <Text numberOfLines={1} style={[typography.body, styles.savedLabel, { color: theme.text }]}>
+            Key saved
+          </Text>
+          <PressableScale
+            accessibilityLabel={`Replace ${name} key`}
+            hitSlop={8}
+            onPress={() => setReplacing(true)}
+          >
             <Text style={[typography.footnote, { color: theme.accent }]}>Replace</Text>
           </PressableScale>
           <PressableScale
@@ -144,8 +170,8 @@ export function AiKeyForm({ onDone, submitLabel = 'Turn on AI sorting', showSubm
       ) : null}
 
       <Text style={[typography.footnote, styles.note, { color: theme.textSecondary }]}>
-        Your key is stored in this iPhone&apos;s Keychain. Todos travel straight from this device to {name} to be
-        sorted, and nowhere else.
+        Your key is stored in this iPhone&apos;s Keychain. Todos travel straight from this device to {name} to
+        be sorted, and nowhere else.
       </Text>
 
       {editing ? (
@@ -161,7 +187,11 @@ export function AiKeyForm({ onDone, submitLabel = 'Turn on AI sorting', showSubm
       ) : null}
 
       {editing || showSubmitWhenSaved ? (
-        <Button label={editing ? (checking ? 'Checking' : submitLabel) : submitLabel} loading={checking} onPress={submit} />
+        <Button
+          label={editing ? (checking ? 'Checking' : submitLabel) : submitLabel}
+          loading={checking}
+          onPress={submit}
+        />
       ) : null}
     </View>
   );

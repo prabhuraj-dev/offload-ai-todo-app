@@ -39,7 +39,7 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
 
   useEffect(() => {
     const delay = board.stagger.current ? Math.min(index, 14) * STAGGER_MS : 0;
-    enter.value = withDelay(delay, withSpring(1, springs.layout));
+    enter.set(withDelay(delay, withSpring(1, springs.layout)));
     // Mount-only: the cascade must not replay when the row's index changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -48,8 +48,8 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
     () => board.positions.value[rowKey],
     (next, previous) => {
       if (next === undefined || board.dragKey.value === rowKey) return;
-      if (previous === null || previous === undefined) top.value = next;
-      else if (next !== previous) top.value = withSpring(next, springs.layout);
+      if (previous === null || previous === undefined) top.set(next);
+      else if (next !== previous) top.set(withSpring(next, springs.layout));
     },
   );
 
@@ -58,7 +58,7 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
     activateAfterLongPress: LONG_PRESS_MS,
     onActivate: (event) => {
       'worklet';
-      lift.value = withSpring(1, springs.snappy);
+      lift.set(withSpring(1, springs.snappy));
       board.beginDrag(rowKey, top.value, event.absoluteY);
     },
     onUpdate: (event) => {
@@ -68,9 +68,9 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
     onFinalize: () => {
       'worklet';
       if (board.dragKey.value !== rowKey) return;
-      top.value = board.dragTop.value;
-      top.value = withSpring(board.endDrag(), springs.layout);
-      lift.value = withSpring(0, springs.layout);
+      top.set(board.dragTop.value);
+      top.set(withSpring(board.endDrag(), springs.layout));
+      lift.set(withSpring(0, springs.layout));
     },
   });
 
@@ -81,7 +81,10 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
       zIndex: lift.value > 0.01 ? 100 : 0,
       shadowOpacity: lift.value * 0.24,
       transform: [
-        { translateY: (dragging ? board.dragTop.value : top.value) + interpolate(enter.value, [0, 1], [10, 0]) },
+        {
+          translateY:
+            (dragging ? board.dragTop.value : top.value) + interpolate(enter.value, [0, 1], [10, 0]),
+        },
         { scale: interpolate(enter.value, [0, 1], [0.97, 1]) + lift.value * 0.03 },
       ],
     };
@@ -94,7 +97,12 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
         {draggable ? (
           <Animated.View
             pointerEvents="none"
-            style={[StyleSheet.absoluteFill, styles.raised, { backgroundColor: theme.surfaceRaised }, raisedStyle]}
+            style={[
+              StyleSheet.absoluteFill,
+              styles.raised,
+              { backgroundColor: theme.surfaceRaised },
+              raisedStyle,
+            ]}
           />
         ) : null}
         {children}

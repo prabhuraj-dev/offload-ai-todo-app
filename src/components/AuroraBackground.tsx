@@ -31,17 +31,27 @@ const BLOBS: BlobSpec[] = [
   { x: 0.9, y: 0.95, size: 1.05, dx: -0.1, dy: -0.06, duration: 23000 },
 ];
 
-function Blob({ spec, color, index, width, height }: { spec: BlobSpec; color: string; index: number; width: number; height: number }) {
+function Blob({
+  spec,
+  color,
+  index,
+  width,
+  height,
+}: {
+  spec: BlobSpec;
+  color: string;
+  index: number;
+  width: number;
+  height: number;
+}) {
   const reduceMotion = useReducedMotion();
   const drift = useSharedValue(0);
   const size = spec.size * width;
 
   useEffect(() => {
     if (reduceMotion) return;
-    drift.value = withRepeat(
-      withTiming(1, { duration: spec.duration, easing: Easing.inOut(Easing.sin) }),
-      -1,
-      true,
+    drift.set(
+      withRepeat(withTiming(1, { duration: spec.duration, easing: Easing.inOut(Easing.sin) }), -1, true),
     );
   }, [drift, reduceMotion, spec.duration]);
 
@@ -59,7 +69,13 @@ function Blob({ spec, color, index, width, height }: { spec: BlobSpec; color: st
   return (
     <Animated.View
       style={[
-        { position: 'absolute', left: spec.x * width - size / 2, top: spec.y * height - size / 2, width: size, height: size },
+        {
+          position: 'absolute',
+          left: spec.x * width - size / 2,
+          top: spec.y * height - size / 2,
+          width: size,
+          height: size,
+        },
         style,
       ]}
     >
@@ -83,10 +99,20 @@ export function AuroraBackground() {
   const { width, height } = useWindowDimensions();
 
   return (
-    <View pointerEvents="none" style={[StyleSheet.absoluteFill, { backgroundColor: theme.background, overflow: 'hidden' }]}>
+    <View
+      pointerEvents="none"
+      style={[StyleSheet.absoluteFill, { backgroundColor: theme.background, overflow: 'hidden' }]}
+    >
       <View style={[StyleSheet.absoluteFill, { opacity: theme.auroraOpacity }]}>
         {BLOBS.map((spec, index) => (
-          <Blob key={index} spec={spec} index={index} color={theme.aurora[index]} width={width} height={height} />
+          <Blob
+            key={index}
+            spec={spec}
+            index={index}
+            color={theme.aurora[index]}
+            width={width}
+            height={height}
+          />
         ))}
       </View>
     </View>

@@ -21,32 +21,33 @@ export type AiNotice =
 
 interface AiStatusPillProps {
   notice: AiNotice | null;
-  top: number;
   onRetry: () => void;
 }
 
-/** A small glass capsule under the top bar that reports what the AI is doing. */
-export function AiStatusPill({ notice, top, onRetry }: AiStatusPillProps) {
+/** A small glass capsule, floating above the composer, that reports what the AI is doing. */
+export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
   const theme = useTheme();
   // Keep the last notice on screen while it animates away.
   const [shown, setShown] = useState<AiNotice | null>(notice);
   const visible = useSharedValue(0);
+  if (notice && (notice.kind !== shown?.kind || notice.message !== shown.message)) setShown(notice);
 
   useEffect(() => {
     if (notice) {
-      setShown(notice);
-      visible.value = withSpring(1, springs.snappy);
+      visible.set(withSpring(1, springs.snappy));
     } else {
-      visible.value = withTiming(0, { duration: 200 }, (finished) => {
-        if (finished) runOnJS(setShown)(null);
-      });
+      visible.set(
+        withTiming(0, { duration: 200 }, (finished) => {
+          if (finished) runOnJS(setShown)(null);
+        }),
+      );
     }
   }, [notice, visible]);
 
   const style = useAnimatedStyle(() => ({
     opacity: visible.value,
     transform: [
-      { translateY: interpolate(visible.value, [0, 1], [-14, 0]) },
+      { translateY: interpolate(visible.value, [0, 1], [12, 0]) },
       { scale: interpolate(visible.value, [0, 1], [0.94, 1]) },
     ],
   }));
@@ -55,7 +56,7 @@ export function AiStatusPill({ notice, top, onRetry }: AiStatusPillProps) {
   const failed = shown.kind === 'error';
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.wrap, { top }, style]}>
+    <Animated.View pointerEvents="box-none" style={[styles.wrap, style]}>
       <Glass radius={20} style={styles.pill} accessibilityLiveRegion="polite">
         {failed ? (
           <CircleAlert size={15} color={theme.danger} strokeWidth={2.4} />
@@ -76,7 +77,7 @@ export function AiStatusPill({ notice, top, onRetry }: AiStatusPillProps) {
 }
 
 const styles = StyleSheet.create({
-  wrap: { position: 'absolute', left: spacing.xl, right: spacing.xl, alignItems: 'center' },
+  wrap: { alignItems: 'center', paddingHorizontal: spacing.sm },
   pill: {
     height: 40,
     maxWidth: '100%',

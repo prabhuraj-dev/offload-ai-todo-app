@@ -41,16 +41,20 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
   const drag = useSharedValue(0);
   const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
 
+  // Mount on the same render that asks to show, and unmount once the exit animation ends.
+  if (visible && !mounted) setMounted(true);
+
   useEffect(() => {
     if (visible) {
-      setMounted(true);
-      drag.value = 0;
-      progress.value = withSpring(1, springs.sheet);
+      drag.set(0);
+      progress.set(withSpring(1, springs.sheet));
     } else {
       Keyboard.dismiss();
-      progress.value = withTiming(0, { duration: 220 }, (finished) => {
-        if (finished) runOnJS(setMounted)(false);
-      });
+      progress.set(
+        withTiming(0, { duration: 220 }, (finished) => {
+          if (finished) runOnJS(setMounted)(false);
+        }),
+      );
     }
   }, [visible, drag, progress]);
 
@@ -59,14 +63,14 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
     onUpdate: (event) => {
       'worklet';
       // Pulling up meets resistance, pulling down follows the finger.
-      drag.value = event.translationY > 0 ? event.translationY : event.translationY * 0.15;
+      drag.set(event.translationY > 0 ? event.translationY : event.translationY * 0.15);
     },
     onDeactivate: (event) => {
       'worklet';
       if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
         runOnJS(onClose)();
       } else {
-        drag.value = withSpring(0, springs.sheet);
+        drag.set(withSpring(0, springs.sheet));
       }
     },
   });
@@ -79,7 +83,10 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
     const keyboardLift = Math.min(0, keyboardHeight.value + bottomGap - spacing.sm);
     return {
       transform: [
-        { translateY: interpolate(progress.value, [0, 1], [windowHeight * 0.6, 0]) + drag.value + keyboardLift },
+        {
+          translateY:
+            interpolate(progress.value, [0, 1], [windowHeight * 0.6, 0]) + drag.value + keyboardLift,
+        },
       ],
       opacity: interpolate(progress.value, [0, 0.4], [0, 1], 'clamp'),
     };
@@ -99,15 +106,23 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
       </Animated.View>
       <Animated.View
         accessibilityViewIsModal
-        style={[styles.panelWrap, { bottom: bottomGap, maxHeight: windowHeight - insets.top - 24 - bottomGap }, panelStyle]}
+        style={[
+          styles.panelWrap,
+          { bottom: bottomGap, maxHeight: windowHeight - insets.top - 24 - bottomGap },
+          panelStyle,
+        ]}
       >
-        <Glass radius={radii.sheet} style={[styles.panel, { minHeight }]}>
+        <Glass dense radius={radii.sheet} style={[styles.panel, { minHeight }]}>
           <GestureDetector gesture={pan}>
             <View style={styles.header}>
               <View style={[styles.grabber, { backgroundColor: theme.textTertiary }]} />
-              {title ? <Text style={[typography.title, styles.title, { color: theme.text }]}>{title}</Text> : null}
+              {title ? (
+                <Text style={[typography.title, styles.title, { color: theme.text }]}>{title}</Text>
+              ) : null}
               {subtitle ? (
-                <Text style={[typography.subhead, styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+                <Text style={[typography.subhead, styles.subtitle, { color: theme.textSecondary }]}>
+                  {subtitle}
+                </Text>
               ) : null}
             </View>
           </GestureDetector>
@@ -131,7 +146,14 @@ const styles = StyleSheet.create({
   },
   panel: { flexShrink: 1, paddingBottom: spacing.xl },
   header: { paddingTop: spacing.sm, paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
-  grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, marginBottom: spacing.lg, opacity: 0.7 },
+  grabber: {
+    alignSelf: 'center',
+    width: 36,
+    height: 5,
+    borderRadius: 3,
+    marginBottom: spacing.lg,
+    opacity: 0.7,
+  },
   title: { textAlign: 'left' },
   subtitle: { marginTop: 4 },
 });

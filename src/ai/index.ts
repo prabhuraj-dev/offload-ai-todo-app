@@ -13,11 +13,17 @@ export function categorize(request: CategorizeRequest): Promise<Assignment[]> {
 }
 
 export function verifyKey(provider: AiProvider, apiKey: string, fetchImpl?: FetchLike): Promise<void> {
-  return provider === 'anthropic' ? verifyAnthropicKey(apiKey, fetchImpl) : verifyOpenAIKey(apiKey, fetchImpl);
+  return provider === 'anthropic'
+    ? verifyAnthropicKey(apiKey, fetchImpl)
+    : verifyOpenAIKey(apiKey, fetchImpl);
 }
 
 /** Describes existing categories to the model, with recent examples from each. */
-export function buildCategoryContext(categories: Category[], todos: Todo[], excludeIds: Set<string>): CategoryContext[] {
+export function buildCategoryContext(
+  categories: Category[],
+  todos: Todo[],
+  excludeIds: Set<string>,
+): CategoryContext[] {
   return categories.map((category) => {
     const examples: string[] = [];
     for (let i = todos.length - 1; i >= 0 && examples.length < EXAMPLES_PER_CATEGORY; i--) {

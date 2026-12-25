@@ -1,6 +1,6 @@
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 import { StyleSheet } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -14,13 +14,11 @@ import { useTodoStore } from './store/todoStore';
 // Hold the splash until the saved list is in memory, so the first frame is the real one.
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
+const subscribeToHydration = (onChange: () => void) => useTodoStore.persist.onFinishHydration(onChange);
+const hasHydrated = () => useTodoStore.persist.hasHydrated();
+
 function useHydrated(): boolean {
-  const [hydrated, setHydrated] = useState(() => useTodoStore.persist.hasHydrated());
-  useEffect(() => {
-    if (useTodoStore.persist.hasHydrated()) setHydrated(true);
-    return useTodoStore.persist.onFinishHydration(() => setHydrated(true));
-  }, []);
-  return hydrated;
+  return useSyncExternalStore(subscribeToHydration, hasHydrated, hasHydrated);
 }
 
 export default function App() {

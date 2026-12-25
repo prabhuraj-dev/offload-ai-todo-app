@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, LayoutList, Sparkles } from 'lucide-react-native';
-import { type ReactNode, useEffect, useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 
@@ -36,7 +36,17 @@ const copy: Record<Step, { title: string; subtitle: string }> = {
   },
 };
 
-function Option({ icon, title, body, onPress }: { icon: ReactNode; title: string; body: string; onPress: () => void }) {
+function Option({
+  icon,
+  title,
+  body,
+  onPress,
+}: {
+  icon: ReactNode;
+  title: string;
+  body: string;
+  onPress: () => void;
+}) {
   const theme = useTheme();
   return (
     <PressableScale
@@ -65,13 +75,16 @@ export function SetupSheet({ visible, onClose }: SetupSheetProps) {
   const [picked, setPicked] = useState<string[]>([]);
   const [custom, setCustom] = useState('');
 
-  useEffect(() => {
+  // Every opening starts from the first step.
+  const [wasVisible, setWasVisible] = useState(false);
+  if (wasVisible !== visible) {
+    setWasVisible(visible);
     if (visible) {
       setStep('choose');
       setPicked([]);
       setCustom('');
     }
-  }, [visible]);
+  }
 
   const toggle = (name: string) => {
     haptics.tick();
@@ -91,7 +104,10 @@ export function SetupSheet({ visible, onClose }: SetupSheetProps) {
 
   const finishManual = () => {
     const pending = cleanCategoryName(custom);
-    const names = pending && !picked.some((n) => normalizeName(n) === normalizeName(pending)) ? [...picked, pending] : picked;
+    const names =
+      pending && !picked.some((n) => normalizeName(n) === normalizeName(pending))
+        ? [...picked, pending]
+        : picked;
     for (const name of names) addCategory(name);
     setOrganizeMode('manual');
     haptics.success();
@@ -103,11 +119,20 @@ export function SetupSheet({ visible, onClose }: SetupSheetProps) {
     onClose();
   };
 
-  const options = [...SUGGESTED, ...picked.filter((n) => !SUGGESTED.some((s) => normalizeName(s) === normalizeName(n)))];
+  const options = [
+    ...SUGGESTED,
+    ...picked.filter((n) => !SUGGESTED.some((s) => normalizeName(s) === normalizeName(n))),
+  ];
 
   return (
     // Dismissing without choosing is the same as "not now": file by hand.
-    <Sheet visible={visible} onClose={skip} title={copy[step].title} subtitle={copy[step].subtitle} minHeight={400}>
+    <Sheet
+      visible={visible}
+      onClose={skip}
+      title={copy[step].title}
+      subtitle={copy[step].subtitle}
+      minHeight={400}
+    >
       <Animated.View key={step} entering={FadeIn.duration(240)} style={styles.body}>
         {step === 'choose' ? (
           <>
@@ -149,7 +174,13 @@ export function SetupSheet({ visible, onClose }: SetupSheetProps) {
                         : { backgroundColor: theme.surface, borderColor: theme.surfaceBorder },
                     ]}
                   >
-                    <Text style={[typography.subhead, styles.chipLabel, { color: selected ? theme.onAccent : theme.text }]}>
+                    <Text
+                      style={[
+                        typography.subhead,
+                        styles.chipLabel,
+                        { color: selected ? theme.onAccent : theme.text },
+                      ]}
+                    >
                       {name}
                     </Text>
                   </PressableScale>
@@ -192,7 +223,14 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderWidth: StyleSheet.hairlineWidth,
   },
-  optionIcon: { width: 46, height: 46, borderRadius: 15, borderCurve: 'continuous', alignItems: 'center', justifyContent: 'center' },
+  optionIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    borderCurve: 'continuous',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   optionText: { flex: 1, gap: 3 },
   optionBody: { fontWeight: '400' },
   textButton: { alignSelf: 'center', paddingVertical: spacing.sm, paddingHorizontal: spacing.lg },
@@ -205,5 +243,12 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   chipLabel: { fontWeight: '600' },
-  back: { flexDirection: 'row', alignItems: 'center', gap: 2, alignSelf: 'center', paddingVertical: spacing.xs, paddingHorizontal: spacing.md },
+  back: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+    alignSelf: 'center',
+    paddingVertical: spacing.xs,
+    paddingHorizontal: spacing.md,
+  },
 });

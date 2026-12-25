@@ -1,5 +1,5 @@
 import { ArrowUp, Plus, Sparkles } from 'lucide-react-native';
-import { type ComponentRef, type RefObject, useEffect, useState } from 'react';
+import { type ComponentRef, type ReactNode, type RefObject, useEffect, useState } from 'react';
 import { type LayoutChangeEvent, Platform, StyleSheet, TextInput, View } from 'react-native';
 import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import Animated, {
@@ -32,6 +32,8 @@ interface ComposerProps {
   onAddCategory: () => void;
   onSubmit: (text: string) => void;
   onHeightChange: (height: number) => void;
+  /** Floats just above the composer, for transient status. */
+  accessory?: ReactNode;
 }
 
 // The browser focus ring is redundant inside the capsule. Native has none.
@@ -51,6 +53,7 @@ export function Composer({
   onAddCategory,
   onSubmit,
   onHeightChange,
+  accessory,
 }: ComposerProps) {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
@@ -60,7 +63,7 @@ export function Composer({
   const pop = useSharedValue(0);
 
   useEffect(() => {
-    send.value = withSpring(hasText ? 1 : 0, springs.snappy);
+    send.set(withSpring(hasText ? 1 : 0, springs.snappy));
   }, [hasText, send]);
 
   const submit = () => {
@@ -68,7 +71,7 @@ export function Composer({
     onSubmit(text);
     setText('');
     haptics.light();
-    pop.value = withSequence(withTiming(1, { duration: 90 }), withSpring(0, springs.bouncy));
+    pop.set(withSequence(withTiming(1, { duration: 90 }), withSpring(0, springs.bouncy)));
   };
 
   const sendStyle = useAnimatedStyle(() => ({
@@ -91,6 +94,11 @@ export function Composer({
       style={[styles.dock, { bottom: bottomGap }]}
       onLayout={(event: LayoutChangeEvent) => onHeightChange(event.nativeEvent.layout.height + bottomGap)}
     >
+      {accessory ? (
+        <View pointerEvents="box-none" style={styles.accessory}>
+          {accessory}
+        </View>
+      ) : null}
       {showChips ? (
         <View style={styles.chips}>
           <ChipRow
@@ -140,8 +148,14 @@ export function Composer({
 
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: spacing.md, right: spacing.md },
+  accessory: { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: spacing.sm },
   chips: { marginBottom: spacing.sm, marginHorizontal: -spacing.md },
-  shadow: { borderRadius: COMPOSER_HEIGHT / 2, shadowOpacity: 0.16, shadowRadius: 20, shadowOffset: { width: 0, height: 8 } },
+  shadow: {
+    borderRadius: COMPOSER_HEIGHT / 2,
+    shadowOpacity: 0.16,
+    shadowRadius: 20,
+    shadowOffset: { width: 0, height: 8 },
+  },
   bar: {
     height: COMPOSER_HEIGHT,
     flexDirection: 'row',

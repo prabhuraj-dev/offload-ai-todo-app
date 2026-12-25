@@ -1,5 +1,5 @@
 import { Check, Trash2 } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { PressableScale } from '../../components/PressableScale';
@@ -31,13 +31,16 @@ export function CategorySheet({ target, onClose, onCreated }: CategorySheetProps
   const [name, setName] = useState('');
   const [color, setColor] = useState<CategoryColor>('violet');
 
-  useEffect(() => {
-    if (!target) return;
-    setName(existing?.name ?? '');
-    setColor(existing?.color ?? nextCategoryColor(categories));
-    // Reset the draft only when the sheet opens for a different target.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target?.mode, editingId]);
+  // Reset the draft only when the sheet opens for a different target.
+  const draftKey = target ? `${target.mode}:${editingId ?? ''}` : null;
+  const [syncedKey, setSyncedKey] = useState<string | null>(null);
+  if (syncedKey !== draftKey) {
+    setSyncedKey(draftKey);
+    if (target) {
+      setName(existing?.name ?? '');
+      setColor(existing?.color ?? nextCategoryColor(categories));
+    }
+  }
 
   const save = () => {
     if (!name.trim()) {
@@ -111,7 +114,12 @@ export function CategorySheet({ target, onClose, onCreated }: CategorySheetProps
               onPress={remove}
             />
           ) : null}
-          <Button label={editingId ? 'Save' : 'Create'} disabled={!name.trim()} style={styles.action} onPress={save} />
+          <Button
+            label={editingId ? 'Save' : 'Create'}
+            disabled={!name.trim()}
+            style={styles.action}
+            onPress={save}
+          />
         </View>
       </View>
     </Sheet>

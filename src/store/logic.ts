@@ -75,7 +75,12 @@ export function buildSections(todos: Todo[], categories: Category[], view: Board
  * Moves a todo into `categoryId`, directly before `beforeId`, or to the end of
  * that group when `beforeId` is null. Array order is the display order.
  */
-export function moveTodo(todos: Todo[], id: string, categoryId: string | null, beforeId: string | null): Todo[] {
+export function moveTodo(
+  todos: Todo[],
+  id: string,
+  categoryId: string | null,
+  beforeId: string | null,
+): Todo[] {
   const index = todos.findIndex((t) => t.id === id);
   if (index === -1 || beforeId === id) return todos;
   const moved: Todo = { ...todos[index], categoryId, pinned: true };

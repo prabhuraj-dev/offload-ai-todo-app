@@ -45,7 +45,13 @@ describe('Claude provider', () => {
 
   it('sends a structured-output request and maps the reply back to todo ids', async () => {
     const { impl, calls } = mockFetch(() => json(message()));
-    const result = await categorize({ provider: 'anthropic', apiKey: 'sk-ant-test', todos, categories, fetch: impl });
+    const result = await categorize({
+      provider: 'anthropic',
+      apiKey: 'sk-ant-test',
+      todos,
+      categories,
+      fetch: impl,
+    });
 
     expect(result).toEqual([
       { todoId: 'todo-x', categoryName: 'Work' },
@@ -86,7 +92,9 @@ describe('Claude provider', () => {
   });
 
   it('accepts a working key', async () => {
-    const { impl, calls } = mockFetch(() => json({ data: [], has_more: false, first_id: null, last_id: null }));
+    const { impl, calls } = mockFetch(() =>
+      json({ data: [], has_more: false, first_id: null, last_id: null }),
+    );
     await expect(verifyKey('anthropic', 'good', impl)).resolves.toBeUndefined();
     expect(calls[0].url).toContain('/v1/models');
   });
@@ -110,7 +118,13 @@ describe('OpenAI provider', () => {
 
   it('sends a structured-output request and maps the reply back to todo ids', async () => {
     const { impl, calls } = mockFetch(() => json(completion()));
-    const result = await categorize({ provider: 'openai', apiKey: 'sk-test', todos, categories, fetch: impl });
+    const result = await categorize({
+      provider: 'openai',
+      apiKey: 'sk-test',
+      todos,
+      categories,
+      fetch: impl,
+    });
 
     expect(result).toEqual([
       { todoId: 'todo-x', categoryName: 'Work' },
@@ -130,7 +144,9 @@ describe('OpenAI provider', () => {
   });
 
   it('maps a rejected key to an auth error', async () => {
-    const { impl } = mockFetch(() => json({ error: { message: 'Incorrect API key', type: 'invalid_request_error' } }, 401));
+    const { impl } = mockFetch(() =>
+      json({ error: { message: 'Incorrect API key', type: 'invalid_request_error' } }, 401),
+    );
     await expect(verifyKey('openai', 'bad', impl)).rejects.toMatchObject({ code: 'auth' });
   });
 });

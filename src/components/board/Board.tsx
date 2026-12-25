@@ -107,8 +107,8 @@ export function Board({
   // The store is the source of truth. Whenever it produces a new order, hand
   // it to the UI thread, where each row springs to its new offset.
   useEffect(() => {
-    order.value = keys;
-    rowsHeight.value = withSpring(layout.total, springs.layout);
+    order.set(keys);
+    rowsHeight.set(withSpring(layout.total, springs.layout));
   }, [keys, layout.total, order, rowsHeight]);
 
   const commitDrop = useCallback(
@@ -125,12 +125,18 @@ export function Board({
     if (key === null) return;
     const current = order.value;
     const maxTop = computeOffsets(current).total - ROW_HEIGHT - ROW_GAP;
-    const top = Math.min(maxTop, Math.max(HEADER_HEIGHT, dragStartTop.value + dragTranslation.value - dragStartScroll.value + scrollY.value));
-    dragTop.value = top;
+    const top = Math.min(
+      maxTop,
+      Math.max(
+        HEADER_HEIGHT,
+        dragStartTop.value + dragTranslation.value - dragStartScroll.value + scrollY.value,
+      ),
+    );
+    dragTop.set(top);
     const from = current.indexOf(key);
     const to = resolveDropIndex(current, key, top + ROW_HEIGHT / 2);
     if (from !== -1 && to !== -1 && to !== from) {
-      order.value = moveKey(current, from, to);
+      order.set(moveKey(current, from, to));
       runOnJS(haptics.tick)();
     }
   };
@@ -166,25 +172,25 @@ export function Board({
       stagger,
       beginDrag: (key, top, absoluteY) => {
         'worklet';
-        dragStartTop.value = top;
-        dragStartScroll.value = scrollY.value;
-        dragTranslation.value = 0;
-        dragTop.value = top;
-        fingerY.value = absoluteY;
-        dragKey.value = key;
+        dragStartTop.set(top);
+        dragStartScroll.set(scrollY.value);
+        dragTranslation.set(0);
+        dragTop.set(top);
+        fingerY.set(absoluteY);
+        dragKey.set(key);
         runOnJS(haptics.medium)();
         runOnJS(setAutoScroll)(true);
       },
       moveDrag: (translationY, absoluteY) => {
         'worklet';
-        dragTranslation.value = translationY;
-        fingerY.value = absoluteY;
+        dragTranslation.set(translationY);
+        fingerY.set(absoluteY);
         updateDrag();
       },
       endDrag: () => {
         'worklet';
         const key = dragKey.value;
-        dragKey.value = null;
+        dragKey.set(null);
         runOnJS(setAutoScroll)(false);
         if (key === null) return dragTop.value;
         runOnJS(haptics.light)();
@@ -206,7 +212,8 @@ export function Board({
       'worklet';
       const rowBottom = topInset + headerHeight.value + offset + ROW_HEIGHT + spacing.md;
       const visibleBottom = scrollY.value + viewportHeight.value - bottomInset + keyboardHeight.value;
-      if (rowBottom > visibleBottom) scrollTo(scrollRef, 0, scrollY.value + (rowBottom - visibleBottom), true);
+      if (rowBottom > visibleBottom)
+        scrollTo(scrollRef, 0, scrollY.value + (rowBottom - visibleBottom), true);
     })();
     // Reveal once per added todo, not on every layout change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -217,7 +224,7 @@ export function Board({
   const keyboardSpacerStyle = useAnimatedStyle(() => ({ height: Math.max(0, -keyboardHeight.value) }));
 
   const onViewportLayout = (event: LayoutChangeEvent) => {
-    viewportHeight.value = event.nativeEvent.layout.height;
+    viewportHeight.set(event.nativeEvent.layout.height);
   };
 
   return (
@@ -225,19 +232,23 @@ export function Board({
       <Animated.ScrollView
         ref={scrollRef}
         style={styles.scroll}
-        contentContainerStyle={{ paddingTop: topInset, paddingBottom: bottomInset, paddingHorizontal: spacing.lg }}
+        contentContainerStyle={{
+          paddingTop: topInset,
+          paddingBottom: bottomInset,
+          paddingHorizontal: spacing.lg,
+        }}
         showsVerticalScrollIndicator={false}
         keyboardDismissMode="interactive"
         keyboardShouldPersistTaps="handled"
         scrollEventThrottle={16}
         onLayout={onViewportLayout}
         onContentSizeChange={(_, height) => {
-          contentHeight.value = height;
+          contentHeight.set(height);
         }}
       >
         <View
           onLayout={(event) => {
-            headerHeight.value = event.nativeEvent.layout.height;
+            headerHeight.set(event.nativeEvent.layout.height);
           }}
         >
           {header}

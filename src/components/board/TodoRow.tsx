@@ -34,7 +34,7 @@ const UNCHECK_HOLD_MS = 140;
 function SortingMark({ color }: { color: string }) {
   const pulse = useSharedValue(0);
   useEffect(() => {
-    pulse.value = withRepeat(withTiming(1, { duration: 800, easing: Easing.inOut(Easing.quad) }), -1, true);
+    pulse.set(withRepeat(withTiming(1, { duration: 800, easing: Easing.inOut(Easing.quad) }), -1, true));
   }, [pulse]);
   const style = useAnimatedStyle(() => ({
     opacity: interpolate(pulse.value, [0, 1], [0.35, 1]),
@@ -50,17 +50,23 @@ function SortingMark({ color }: { color: string }) {
 export const TodoRow = memo(function TodoRow({ todo, color, sorting, onToggle, onPress }: TodoRowProps) {
   const theme = useTheme();
   const [checked, setChecked] = useState(todo.done);
+  const [syncedDone, setSyncedDone] = useState(todo.done);
   const busy = useRef(false);
   const struck = useSharedValue(todo.done ? 1 : 0);
   const leaving = useSharedValue(0);
 
-  useEffect(() => {
+  // The store is the source of truth: follow it whenever it changes underneath the row.
+  if (syncedDone !== todo.done) {
+    setSyncedDone(todo.done);
     setChecked(todo.done);
+  }
+
+  useEffect(() => {
     busy.current = false;
   }, [todo.done]);
 
   useEffect(() => {
-    struck.value = withTiming(checked ? 1 : 0, { duration: 220 });
+    struck.set(withTiming(checked ? 1 : 0, { duration: 220 }));
   }, [checked, struck]);
 
   const toggle = () => {
@@ -74,9 +80,11 @@ export const TodoRow = memo(function TodoRow({ todo, color, sorting, onToggle, o
     // rows below glide up into the gap instead of snapping.
     setTimeout(
       () => {
-        leaving.value = withTiming(1, { duration: 190, easing: Easing.out(Easing.quad) }, () => {
-          runOnJS(onToggle)(todo.id);
-        });
+        leaving.set(
+          withTiming(1, { duration: 190, easing: Easing.out(Easing.quad) }, () => {
+            runOnJS(onToggle)(todo.id);
+          }),
+        );
       },
       next ? CHECK_HOLD_MS : UNCHECK_HOLD_MS,
     );
@@ -107,10 +115,7 @@ export const TodoRow = memo(function TodoRow({ todo, color, sorting, onToggle, o
         onPress={() => onPress(todo)}
         style={styles.textArea}
       >
-        <Animated.Text
-          numberOfLines={2}
-          style={[typography.body, textStyle, checked ? styles.struck : null]}
-        >
+        <Animated.Text numberOfLines={2} style={[typography.body, textStyle, checked ? styles.struck : null]}>
           {todo.text}
         </Animated.Text>
       </Pressable>

@@ -63,7 +63,8 @@ export function HomeScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editTodoId, setEditTodoId] = useState<string | null>(null);
   const [categoryTarget, setCategoryTarget] = useState<CategorySheetTarget>(null);
-  const [successVisible, setSuccessVisible] = useState(false);
+  // The success notice shows until its result has been on screen long enough.
+  const [seenResultAt, setSeenResultAt] = useState<number | null>(null);
 
   useAutoOrganize();
 
@@ -90,8 +91,7 @@ export function HomeScreen() {
 
   useEffect(() => {
     if (!lastResult) return;
-    setSuccessVisible(true);
-    const timer = setTimeout(() => setSuccessVisible(false), SUCCESS_NOTICE_MS);
+    const timer = setTimeout(() => setSeenResultAt(lastResult.at), SUCCESS_NOTICE_MS);
     return () => clearTimeout(timer);
   }, [lastResult]);
 
@@ -148,7 +148,7 @@ export function HomeScreen() {
       ? 'working'
       : aiMode && aiStatus === 'error' && aiError
         ? 'error'
-        : successVisible && lastResult
+        : lastResult && lastResult.at !== seenResultAt
           ? 'success'
           : null;
   const noticeMessage =
@@ -175,7 +175,9 @@ export function HomeScreen() {
       <Text accessibilityRole="header" style={[typography.largeTitle, { color: theme.text }]}>
         {view === 'active' ? 'Offload' : 'Done'}
       </Text>
-      <Text style={[typography.subhead, { color: theme.textSecondary }]}>{subtitleFor(view, open, done)}</Text>
+      <Text style={[typography.subhead, { color: theme.textSecondary }]}>
+        {subtitleFor(view, open, done)}
+      </Text>
     </View>
   );
 
@@ -198,7 +200,12 @@ export function HomeScreen() {
       />
     )
   ) : view === 'done' ? (
-    <PressableScale accessibilityLabel="Clear completed" haptic="light" onPress={clearCompleted} style={styles.clear}>
+    <PressableScale
+      accessibilityLabel="Clear completed"
+      haptic="light"
+      onPress={clearCompleted}
+      style={styles.clear}
+    >
       <Text style={[typography.footnote, { color: theme.textSecondary }]}>Clear completed</Text>
     </PressableScale>
   ) : null;
@@ -231,6 +238,14 @@ export function HomeScreen() {
         style={[styles.topFade, { height: topInset + spacing.lg }]}
       />
 
+      {/* The same at the bottom, so rows dissolve before they reach the composer. */}
+      <LinearGradient
+        pointerEvents="none"
+        colors={[theme.fade[1], theme.fade[0]]}
+        locations={[0, 0.7]}
+        style={[styles.bottomFade, { height: composerHeight + spacing.xl }]}
+      />
+
       <View style={[styles.topBar, { top: topBarTop }]}>
         <SegmentedControl
           segments={[
@@ -256,8 +271,6 @@ export function HomeScreen() {
         </PressableScale>
       </View>
 
-      <AiStatusPill notice={notice} top={topInset} onRetry={() => void retryOrganize()} />
-
       <Composer
         inputRef={inputRef}
         aiMode={aiMode}
@@ -268,6 +281,7 @@ export function HomeScreen() {
         onAddCategory={openNewCategory}
         onSubmit={submit}
         onHeightChange={setComposerHeight}
+        accessory={<AiStatusPill notice={notice} onRetry={() => void retryOrganize()} />}
       />
 
       <SettingsSheet
@@ -276,7 +290,11 @@ export function HomeScreen() {
         onEditCategory={(id) => setCategoryTarget({ mode: 'edit', id })}
         onNewCategory={() => setCategoryTarget({ mode: 'new' })}
       />
-      <EditTodoSheet todoId={editTodoId} onClose={() => setEditTodoId(null)} onAddCategory={openNewCategory} />
+      <EditTodoSheet
+        todoId={editTodoId}
+        onClose={() => setEditTodoId(null)}
+        onAddCategory={openNewCategory}
+      />
       <CategorySheet
         target={categoryTarget}
         onClose={() => setCategoryTarget(null)}
@@ -295,6 +313,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   header: { paddingTop: spacing.sm, paddingBottom: spacing.lg, paddingHorizontal: spacing.xs, gap: 2 },
   topFade: { position: 'absolute', top: 0, left: 0, right: 0 },
+  bottomFade: { position: 'absolute', bottom: 0, left: 0, right: 0 },
   topBar: {
     position: 'absolute',
     left: spacing.lg,
@@ -303,6 +322,16 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
-  iconButton: { width: TOP_BAR_HEIGHT, height: TOP_BAR_HEIGHT, alignItems: 'center', justifyContent: 'center' },
-  clear: { alignSelf: 'center', paddingVertical: spacing.md, paddingHorizontal: spacing.xl, marginTop: spacing.sm },
+  iconButton: {
+    width: TOP_BAR_HEIGHT,
+    height: TOP_BAR_HEIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  clear: {
+    alignSelf: 'center',
+    paddingVertical: spacing.md,
+    paddingHorizontal: spacing.xl,
+    marginTop: spacing.sm,
+  },
 });

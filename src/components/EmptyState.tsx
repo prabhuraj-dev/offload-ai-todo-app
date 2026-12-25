@@ -27,7 +27,7 @@ export function EmptyState({ icon, title, body }: EmptyStateProps) {
 
   useEffect(() => {
     if (reduceMotion) return;
-    float.value = withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true);
+    float.set(withRepeat(withTiming(1, { duration: 2600, easing: Easing.inOut(Easing.sin) }), -1, true));
   }, [float, reduceMotion]);
 
   const orbStyle = useAnimatedStyle(() => ({ transform: [{ translateY: -6 * float.value }] }));

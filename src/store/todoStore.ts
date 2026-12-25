@@ -88,7 +88,8 @@ export const useTodoStore = create<TodoState>()(
 
       deleteTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
 
-      moveTodo: (id, categoryId, beforeId) => set((s) => ({ todos: moveTodo(s.todos, id, categoryId, beforeId) })),
+      moveTodo: (id, categoryId, beforeId) =>
+        set((s) => ({ todos: moveTodo(s.todos, id, categoryId, beforeId) })),
 
       clearCompleted: () => set((s) => ({ todos: s.todos.filter((t) => !t.done) })),
 

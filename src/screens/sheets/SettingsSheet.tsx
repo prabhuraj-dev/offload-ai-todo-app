@@ -1,5 +1,5 @@
 import { ChevronRight, Plus, RefreshCw } from 'lucide-react-native';
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import appConfig from '../../../app.json';
@@ -38,15 +38,19 @@ export function SettingsSheet({ visible, onClose, onEditCategory, onNewCategory 
   // The switch can be on before a key exists: that reveals the key form.
   const [wantsAi, setWantsAi] = useState(mode === 'ai');
 
-  useEffect(() => {
+  const syncKey = visible ? mode : null;
+  const [syncedKey, setSyncedKey] = useState<typeof syncKey>(null);
+  if (syncedKey !== syncKey) {
+    setSyncedKey(syncKey);
     if (visible) setWantsAi(mode === 'ai');
-  }, [visible, mode]);
+  }
 
   const open = countOpen(todos);
   const done = todos.length - open;
   const countByCategory = new Map<string, number>();
   for (const todo of todos) {
-    if (!todo.done && todo.categoryId) countByCategory.set(todo.categoryId, (countByCategory.get(todo.categoryId) ?? 0) + 1);
+    if (!todo.done && todo.categoryId)
+      countByCategory.set(todo.categoryId, (countByCategory.get(todo.categoryId) ?? 0) + 1);
   }
 
   const toggleAi = (value: boolean) => {
@@ -70,7 +74,8 @@ export function SettingsSheet({ visible, onClose, onEditCategory, onNewCategory 
   const erase = async () => {
     const ok = await confirm({
       title: 'Erase everything?',
-      message: 'This deletes every todo, every group and your saved API keys from this device. It cannot be undone.',
+      message:
+        'This deletes every todo, every group and your saved API keys from this device. It cannot be undone.',
       confirmLabel: 'Erase everything',
       destructive: true,
     });
@@ -157,7 +162,12 @@ export function SettingsSheet({ visible, onClose, onEditCategory, onNewCategory 
                 <Divider />
               </View>
             ))}
-            <PressableScale accessibilityLabel="New group" scaleTo={0.98} onPress={onNewCategory} style={styles.row}>
+            <PressableScale
+              accessibilityLabel="New group"
+              scaleTo={0.98}
+              onPress={onNewCategory}
+              style={styles.row}
+            >
               <Plus size={18} color={theme.accent} strokeWidth={2.6} />
               <Text style={[typography.body, styles.rowText, { color: theme.accent }]}>New group</Text>
             </PressableScale>
@@ -178,13 +188,22 @@ export function SettingsSheet({ visible, onClose, onEditCategory, onNewCategory 
                   }}
                   style={styles.row}
                 >
-                  <Text style={[typography.body, styles.rowText, { color: theme.text }]}>Clear completed</Text>
-                  <Text style={[typography.footnote, styles.count, { color: theme.textTertiary }]}>{done}</Text>
+                  <Text style={[typography.body, styles.rowText, { color: theme.text }]}>
+                    Clear completed
+                  </Text>
+                  <Text style={[typography.footnote, styles.count, { color: theme.textTertiary }]}>
+                    {done}
+                  </Text>
                 </PressableScale>
                 <Divider />
               </>
             ) : null}
-            <PressableScale accessibilityLabel="Erase everything" scaleTo={0.98} onPress={erase} style={styles.row}>
+            <PressableScale
+              accessibilityLabel="Erase everything"
+              scaleTo={0.98}
+              onPress={erase}
+              style={styles.row}
+            >
               <Text style={[typography.body, styles.rowText, { color: theme.danger }]}>Erase everything</Text>
             </PressableScale>
           </Card>

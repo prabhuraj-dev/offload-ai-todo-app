@@ -23,13 +23,24 @@ export interface GlassProps extends ViewProps {
   /** Lets the glass react to touch (iOS 26+). Use for controls, not panels. */
   interactive?: boolean;
   variant?: 'regular' | 'clear';
+  /** For panels full of text: a heavier frost where Liquid Glass is missing. */
+  dense?: boolean;
 }
 
 /**
  * The app's one glass material. Liquid Glass where the system has it, and a
  * blurred, frosted panel with a light rim everywhere else.
  */
-export function Glass({ radius = 24, tint, interactive, variant = 'regular', style, children, ...rest }: GlassProps) {
+export function Glass({
+  radius = 24,
+  tint,
+  interactive,
+  variant = 'regular',
+  dense,
+  style,
+  children,
+  ...rest
+}: GlassProps) {
   const theme = useTheme();
 
   if (LIQUID_GLASS) {
@@ -48,11 +59,7 @@ export function Glass({ radius = 24, tint, interactive, variant = 'regular', sty
 
   return (
     <View
-      style={[
-        styles.fallback,
-        { borderRadius: radius, borderColor: theme.glassBorder },
-        style,
-      ]}
+      style={[styles.fallback, { borderRadius: radius, borderColor: theme.glassBorder }, style]}
       {...rest}
     >
       <BlurView
@@ -60,7 +67,13 @@ export function Glass({ radius = 24, tint, interactive, variant = 'regular', sty
         tint={theme.scheme === 'dark' ? 'dark' : 'light'}
         style={styles.backdrop}
       />
-      <View pointerEvents="none" style={[styles.backdrop, { backgroundColor: tint ?? theme.glassFallback }]} />
+      <View
+        pointerEvents="none"
+        style={[
+          styles.backdrop,
+          { backgroundColor: tint ?? (dense ? theme.glassFallbackDense : theme.glassFallback) },
+        ]}
+      />
       {children}
     </View>
   );

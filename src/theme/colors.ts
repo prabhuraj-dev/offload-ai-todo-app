@@ -14,6 +14,8 @@ export interface Palette {
   surfaceRaised: string;
   /** Tint laid over the blur when native Liquid Glass is unavailable. */
   glassFallback: string;
+  /** Fallback frost for panels that hold dense content, such as sheets. */
+  glassFallbackDense: string;
   glassBorder: string;
   scrim: string;
   /** Background color at full and zero alpha, for edge fades over scrolling content. */
@@ -37,7 +39,8 @@ export const palettes: Record<Scheme, Palette> = {
     surface: 'rgba(255,255,255,0.64)',
     surfaceBorder: 'rgba(255,255,255,0.92)',
     surfaceRaised: 'rgba(255,255,255,0.94)',
-    glassFallback: 'rgba(255,255,255,0.55)',
+    glassFallback: 'rgba(255,255,255,0.72)',
+    glassFallbackDense: 'rgba(250,249,255,0.9)',
     glassBorder: 'rgba(255,255,255,0.85)',
     scrim: 'rgba(15,12,32,0.28)',
     fade: ['rgba(243,241,251,0.94)', 'rgba(243,241,251,0)'],
@@ -58,7 +61,8 @@ export const palettes: Record<Scheme, Palette> = {
     surface: 'rgba(255,255,255,0.075)',
     surfaceBorder: 'rgba(255,255,255,0.13)',
     surfaceRaised: 'rgba(58,54,84,0.96)',
-    glassFallback: 'rgba(28,26,44,0.55)',
+    glassFallback: 'rgba(30,28,48,0.72)',
+    glassFallbackDense: 'rgba(26,24,42,0.9)',
     glassBorder: 'rgba(255,255,255,0.16)',
     scrim: 'rgba(0,0,0,0.5)',
     fade: ['rgba(10,9,18,0.92)', 'rgba(10,9,18,0)'],
