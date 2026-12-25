@@ -107,14 +107,22 @@ It needs a Mac with Xcode, a USB cable and an Apple ID.
 5. In Xcode, select the Offload target, open Signing & Capabilities, tick "Automatically manage signing" and choose your team.
    With a free Apple ID the team is called "Personal Team".
    If Xcode says the bundle identifier is not available, change `ios.bundleIdentifier` in `app.json` to something of your own and run the prebuild command again.
-6. Close Xcode, then build and install a Release build on the phone, picking the iPhone from the list:
+6. Close Xcode, then build and install a Release build on the phone, picking the iPhone from the list.
+   Use the Node version from `.nvmrc` (run `nvm use` first), because the Expo CLI fails on older ones.
 
    ```bash
    npx expo run:ios --device --configuration Release
    ```
 
-7. The first time, the app will not open until its developer is trusted on the phone:
-   Settings > General > VPN & Device Management > your Apple ID > Trust.
+   The first build with a new Apple ID makes macOS ask, several times, whether `codesign` may use the new signing key.
+   Enter the Mac's login password and choose "Always Allow" each time.
+   If any of those prompts is missed, part of the app is left unsigned, the phone refuses it with "its integrity could not be verified", and the command ends with `ApplicationVerificationFailed`.
+   Running the same command again fixes it.
+
+7. The command ends with an error saying the app could not be launched because its profile is not trusted.
+   That is expected the first time, and the app is installed.
+   On the phone, open Settings > General > VPN & Device Management, tap the Apple ID under "Developer App" and tap Trust.
+   Then open Offload from the home screen.
 
 A Release build has the JavaScript bundled in, so it runs without the Mac.
 With a free Apple ID the build expires after 7 days and has to be installed again with the command from step 6.
