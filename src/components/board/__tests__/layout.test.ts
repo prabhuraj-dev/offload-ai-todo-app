@@ -55,15 +55,23 @@ describe('resolveDropIndex', () => {
 });
 
 describe('describeDrop', () => {
-  it('reads the group and the following todo from the final order', () => {
+  it('reads the section and the following todo from the final order', () => {
     expect(describeDrop(['h:@inbox', 't:a', 'h:work', 't:b', 't:c'], 't:b')).toEqual({
       todoId: 'b',
-      categoryId: 'work',
+      sectionId: 'work',
       beforeId: 'c',
     });
   });
 
-  it('reports the Inbox as a null category and the end of a group as no anchor', () => {
-    expect(describeDrop(keys, 't:b')).toEqual({ todoId: 'b', categoryId: null, beforeId: null });
+  it('reports the Inbox by its section id and the end of a section as no anchor', () => {
+    expect(describeDrop(keys, 't:b')).toEqual({ todoId: 'b', sectionId: '@inbox', beforeId: null });
+  });
+
+  it('reports a drop under the Priority header', () => {
+    expect(describeDrop(['h:@priority', 't:c', 'h:@inbox', 't:a'], 't:c')).toEqual({
+      todoId: 'c',
+      sectionId: '@priority',
+      beforeId: null,
+    });
   });
 });

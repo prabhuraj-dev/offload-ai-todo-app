@@ -92,6 +92,9 @@ export const categoryColorKeys = Object.keys(categoryColors) as CategoryColor[];
 
 export const INBOX_COLOR = '#9A96AD';
 
+/** The Priority section's own color: warm, so it reads as "soon" next to any group color. */
+export const PRIORITY_COLOR = '#F5A524';
+
 /** A `#RRGGBB` color at the given opacity, for shadows and washes. */
 export function withAlpha(hex: string, alpha: number): string {
   const value = parseInt(hex.slice(1), 16);

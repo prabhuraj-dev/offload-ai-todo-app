@@ -5,40 +5,77 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { createId } from '../lib/id';
 import type { CategoryColor } from '../theme/colors';
 import {
-  applyAssignments,
+  type ApplyOrganizeOptions,
+  type ApplyOrganizeOutcome,
+  applyOrganizeResult,
   cleanCategoryName,
+  cleanTodoText,
+  fileTodo,
   findCategoryByName,
-  MAX_TODO_LENGTH,
+  MAX_CAPTURE_LENGTH,
   moveTodo,
   nextCategoryColor,
 } from './logic';
-import type { AiProvider, Assignment, Category, OrganizeMode, Settings, Todo } from './types';
+import type { AiModel, AiProvider, Category, OrganizeMode, OrganizeResult, Settings, Todo } from './types';
+
+interface AddTodoOptions {
+  categoryId?: string | null;
+  priority?: boolean;
+  /** Exactly as typed or dictated, for AI to turn into clean todos. */
+  raw?: boolean;
+}
 
 interface TodoState {
   todos: Todo[];
   categories: Category[];
   settings: Settings;
 
-  addTodo: (text: string, categoryId?: string | null) => string | null;
+  addTodo: (text: string, options?: AddTodoOptions) => string | null;
   updateTodoText: (id: string, text: string) => void;
   setTodoCategory: (id: string, categoryId: string | null) => void;
+  setTodoPriority: (id: string, priority: boolean) => void;
   toggleDone: (id: string) => void;
   deleteTodo: (id: string) => void;
-  moveTodo: (id: string, categoryId: string | null, beforeId: string | null) => void;
+  /** Moves a todo into a board section, before `beforeId` or at its end. */
+  moveTodo: (id: string, sectionId: string, beforeId: string | null) => void;
   clearCompleted: () => void;
 
   addCategory: (name: string, color?: CategoryColor) => string | null;
   updateCategory: (id: string, patch: { name?: string; color?: CategoryColor }) => void;
   deleteCategory: (id: string) => void;
 
-  applyAssignments: (assignments: Assignment[], options?: { force?: boolean }) => Category[];
+  applyOrganizeResult: (
+    result: OrganizeResult,
+    options?: Omit<ApplyOrganizeOptions, 'createId'>,
+  ) => ApplyOrganizeOutcome;
   setOrganizeMode: (mode: OrganizeMode) => void;
   setAiProvider: (provider: AiProvider) => void;
+  /** Picks a model for a provider. `null` goes back to the app's default. */
+  setAiModel: (provider: AiProvider, model: AiModel | null) => void;
   setLastCategory: (id: string | null) => void;
   resetAll: () => void;
 }
 
-const initialSettings: Settings = { organizeMode: 'unset', aiProvider: 'anthropic', lastCategoryId: null };
+const initialSettings: Settings = {
+  organizeMode: 'unset',
+  aiProvider: 'anthropic',
+  lastCategoryId: null,
+  aiModels: {},
+};
+
+type PersistedState = Pick<TodoState, 'todos' | 'categories' | 'settings'>;
+
+/** Brings a list saved by an older version of the app up to the current shape. */
+export function migrateState(persisted: unknown): PersistedState {
+  const state = (persisted ?? {}) as Partial<PersistedState>;
+  return {
+    // Version 1 had no Priority section.
+    todos: (state.todos ?? []).map((todo) => ({ ...todo, priority: todo.priority ?? false })),
+    categories: state.categories ?? [],
+    // Version 1 always used the built-in model.
+    settings: { ...initialSettings, ...state.settings },
+  };
+}
 
 export const useTodoStore = create<TodoState>()(
   persist(
@@ -47,10 +84,13 @@ export const useTodoStore = create<TodoState>()(
       categories: [],
       settings: initialSettings,
 
-      addTodo: (rawText, categoryId = null) => {
-        const text = rawText.trim().replace(/\s+/g, ' ').slice(0, MAX_TODO_LENGTH);
+      addTodo: (rawText, options = {}) => {
+        const raw = options.raw ?? false;
+        // A raw capture is kept word for word, so nothing is lost if AI never gets to it.
+        const text = raw ? rawText.trim().slice(0, MAX_CAPTURE_LENGTH).trim() : cleanTodoText(rawText);
         if (!text) return null;
         const { categories } = get();
+        const categoryId = options.categoryId ?? null;
         const filed = categoryId !== null && categories.some((c) => c.id === categoryId) ? categoryId : null;
         const todo: Todo = {
           id: createId(),
@@ -61,23 +101,31 @@ export const useTodoStore = create<TodoState>()(
           completedAt: null,
           // Picking a category by hand is a decision AI should not second-guess.
           pinned: filed !== null,
+          priority: options.priority ?? false,
+          raw: raw && filed === null,
         };
         set((s) => ({ todos: [...s.todos, todo] }));
         return todo.id;
       },
 
       updateTodoText: (id, rawText) => {
-        const text = rawText.trim().replace(/\s+/g, ' ').slice(0, MAX_TODO_LENGTH);
+        // A capture that was never tidied may be longer than an ordinary todo. Editing must not cut it.
+        const text = cleanTodoText(rawText, MAX_CAPTURE_LENGTH);
         if (!text) return;
-        set((s) => ({ todos: s.todos.map((t) => (t.id === id && t.text !== text ? { ...t, text } : t)) }));
+        set((s) => ({
+          todos: s.todos.map((t) =>
+            // Wording the user settled by hand is no longer a raw capture.
+            t.id === id && t.text !== text ? { ...t, text, raw: false } : t,
+          ),
+        }));
       },
 
-      setTodoCategory: (id, categoryId) =>
-        set((s) => {
-          const todo = s.todos.find((t) => t.id === id);
-          if (!todo || todo.categoryId === categoryId) return s;
-          return { todos: moveTodo(s.todos, id, categoryId, null) };
-        }),
+      setTodoCategory: (id, categoryId) => set((s) => ({ todos: fileTodo(s.todos, id, categoryId) })),
+
+      setTodoPriority: (id, priority) =>
+        set((s) => ({
+          todos: s.todos.map((t) => (t.id === id && t.priority !== priority ? { ...t, priority } : t)),
+        })),
 
       toggleDone: (id) =>
         set((s) => ({
@@ -88,8 +136,8 @@ export const useTodoStore = create<TodoState>()(
 
       deleteTodo: (id) => set((s) => ({ todos: s.todos.filter((t) => t.id !== id) })),
 
-      moveTodo: (id, categoryId, beforeId) =>
-        set((s) => ({ todos: moveTodo(s.todos, id, categoryId, beforeId) })),
+      moveTodo: (id, sectionId, beforeId) =>
+        set((s) => ({ todos: moveTodo(s.todos, id, sectionId, beforeId) })),
 
       clearCompleted: () => set((s) => ({ todos: s.todos.filter((t) => !t.done) })),
 
@@ -135,23 +183,39 @@ export const useTodoStore = create<TodoState>()(
           settings: s.settings.lastCategoryId === id ? { ...s.settings, lastCategoryId: null } : s.settings,
         })),
 
-      applyAssignments: (assignments, options) => {
+      applyOrganizeResult: (result, options) => {
         const { todos, categories } = get();
-        const result = applyAssignments(todos, categories, assignments, { force: options?.force, createId });
-        if (result.todos !== todos || result.categories !== categories) {
-          set({ todos: result.todos, categories: result.categories });
+        const outcome = applyOrganizeResult(todos, categories, result, { ...options, createId });
+        if (outcome.todos !== todos || outcome.categories !== categories) {
+          set({ todos: outcome.todos, categories: outcome.categories });
         }
-        return result.created;
+        return outcome;
       },
 
-      setOrganizeMode: (organizeMode) => set((s) => ({ settings: { ...s.settings, organizeMode } })),
+      setOrganizeMode: (organizeMode) =>
+        set((s) => ({
+          settings: { ...s.settings, organizeMode },
+          // Sorting by hand settles every todo as written: AI will not reword it later.
+          todos:
+            organizeMode === 'manual' && s.todos.some((t) => t.raw)
+              ? s.todos.map((t) => (t.raw ? { ...t, raw: false } : t))
+              : s.todos,
+        })),
       setAiProvider: (aiProvider) => set((s) => ({ settings: { ...s.settings, aiProvider } })),
+      setAiModel: (provider, model) =>
+        set((s) => {
+          const aiModels = { ...s.settings.aiModels };
+          if (model) aiModels[provider] = model;
+          else delete aiModels[provider];
+          return { settings: { ...s.settings, aiModels } };
+        }),
       setLastCategory: (lastCategoryId) => set((s) => ({ settings: { ...s.settings, lastCategoryId } })),
       resetAll: () => set({ todos: [], categories: [], settings: initialSettings }),
     }),
     {
       name: 'offload.store.v1',
-      version: 1,
+      version: 2,
+      migrate: (persisted) => migrateState(persisted),
       storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ todos, categories, settings }) => ({ todos, categories, settings }),
     },

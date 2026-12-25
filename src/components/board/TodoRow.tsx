@@ -1,6 +1,6 @@
 import { Sparkles } from 'lucide-react-native';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet } from 'react-native';
+import { Pressable, StyleSheet, Text } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -23,8 +23,14 @@ interface TodoRowProps {
   color: string;
   /** The todo is with the AI right now. */
   sorting: boolean;
+  /** The todo's group, named on the row where the section does not say it. */
+  tag?: string | null;
+  /** Todos are being picked for AI: the row selects instead of checking off or opening. */
+  selecting?: boolean;
+  selected?: boolean;
   onToggle: (id: string) => void;
   onPress: (todo: Todo) => void;
+  onSelect?: (id: string) => void;
 }
 
 /** Long enough to enjoy the check landing before the row leaves. */
@@ -47,7 +53,17 @@ function SortingMark({ color }: { color: string }) {
   );
 }
 
-export const TodoRow = memo(function TodoRow({ todo, color, sorting, onToggle, onPress }: TodoRowProps) {
+export const TodoRow = memo(function TodoRow({
+  todo,
+  color,
+  sorting,
+  tag,
+  selecting = false,
+  selected = false,
+  onToggle,
+  onPress,
+  onSelect,
+}: TodoRowProps) {
   const theme = useTheme();
   const [checked, setChecked] = useState(todo.done);
   const [syncedDone, setSyncedDone] = useState(todo.done);
@@ -90,6 +106,11 @@ export const TodoRow = memo(function TodoRow({ todo, color, sorting, onToggle, o
     );
   };
 
+  const select = () => {
+    haptics.tick();
+    onSelect?.(todo.id);
+  };
+
   const cardStyle = useAnimatedStyle(() => ({
     opacity: 1 - leaving.value,
     transform: [{ scale: 1 - leaving.value * 0.04 }],
@@ -102,23 +123,42 @@ export const TodoRow = memo(function TodoRow({ todo, color, sorting, onToggle, o
     <Animated.View
       style={[styles.card, { backgroundColor: theme.surface, borderColor: theme.surfaceBorder }, cardStyle]}
     >
-      <Checkbox
-        checked={checked}
-        color={color}
-        onToggle={toggle}
-        label={checked ? `Mark ${todo.text} as not done` : `Mark ${todo.text} as done`}
-      />
+      {selecting ? (
+        <Checkbox
+          checked={selected}
+          color={theme.accent}
+          onToggle={select}
+          label={selected ? `Deselect ${todo.text}` : `Select ${todo.text}`}
+        />
+      ) : (
+        <Checkbox
+          checked={checked}
+          color={color}
+          onToggle={toggle}
+          label={checked ? `Mark ${todo.text} as not done` : `Mark ${todo.text} as done`}
+        />
+      )}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={todo.text}
-        accessibilityHint="Opens this todo for editing. Touch and hold to move it."
-        onPress={() => onPress(todo)}
+        accessibilityState={selecting ? { selected } : undefined}
+        accessibilityHint={
+          selecting
+            ? 'Selects this todo for sorting.'
+            : 'Opens this todo for editing. Touch and hold to move it.'
+        }
+        onPress={selecting ? select : () => onPress(todo)}
         style={styles.textArea}
       >
         <Animated.Text numberOfLines={2} style={[typography.body, textStyle, checked ? styles.struck : null]}>
           {todo.text}
         </Animated.Text>
       </Pressable>
+      {tag ? (
+        <Text numberOfLines={1} style={[typography.caption, styles.tag, { color: theme.textTertiary }]}>
+          {tag}
+        </Text>
+      ) : null}
       {sorting ? <SortingMark color={theme.accent} /> : null}
     </Animated.View>
   );
@@ -137,4 +177,5 @@ const styles = StyleSheet.create({
   },
   textArea: { flex: 1, alignSelf: 'stretch', justifyContent: 'center' },
   struck: { textDecorationLine: 'line-through' },
+  tag: { maxWidth: 88, flexShrink: 0 },
 });

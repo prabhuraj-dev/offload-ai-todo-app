@@ -12,10 +12,21 @@ interface AiState {
   error: { code: AiErrorCode; message: string } | null;
   /** Todos currently out with the model. */
   sortingIds: string[];
+  /** How many of those are raw captures being turned into todos, not just filed. */
+  capturing: number;
   /** Todos a failed run already tried, so a broken key cannot cause a retry loop. */
   failedIds: string[];
   /** Outcome of the latest successful run, for a brief confirmation. */
-  lastResult: { sorted: number; created: string[]; at: number } | null;
+  lastResult: {
+    /** Todos made from raw captures. */
+    added: number;
+    /** Todos put into a group. */
+    placed: number;
+    created: string[];
+    /** The user asked for this run, so it deserves an answer even when nothing moved. */
+    requested: boolean;
+    at: number;
+  } | null;
 
   loadKeys: () => Promise<void>;
   saveKey: (provider: AiProvider, key: string) => Promise<void>;
@@ -29,6 +40,7 @@ export const useAiStore = create<AiState>()((set) => ({
   status: 'idle',
   error: null,
   sortingIds: [],
+  capturing: 0,
   failedIds: [],
   lastResult: null,
 

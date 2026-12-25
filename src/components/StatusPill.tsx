@@ -15,24 +15,25 @@ import { spacing, springs, type as typography, useTheme } from '../theme';
 import { Glass, LIQUID_GLASS } from './Glass';
 import { PressableScale } from './PressableScale';
 
-export type AiNotice =
-  | { kind: 'working'; message: string }
-  | { kind: 'success'; message: string }
-  | { kind: 'error'; message: string };
+export interface StatusNotice {
+  kind: 'working' | 'success' | 'error';
+  message: string;
+  /** Something the user can do about it, such as trying again. */
+  action?: { label: string; onPress: () => void };
+}
 
-interface AiStatusPillProps {
-  notice: AiNotice | null;
-  onRetry: () => void;
+interface StatusPillProps {
+  notice: StatusNotice | null;
 }
 
 /** How far above the pill its shade starts clearing the list. */
 const SHADE_LEAD = 40;
 
-/** A small glass capsule, floating above the composer, that reports what the AI is doing. */
-export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
+/** A small glass capsule, floating above the composer, that reports what the app is doing. */
+export function StatusPill({ notice }: StatusPillProps) {
   const theme = useTheme();
   // Keep the last notice on screen while it animates away.
-  const [shown, setShown] = useState<AiNotice | null>(notice);
+  const [shown, setShown] = useState<StatusNotice | null>(notice);
   const visible = useSharedValue(0);
   if (notice && (notice.kind !== shown?.kind || notice.message !== shown.message)) setShown(notice);
 
@@ -88,14 +89,16 @@ export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
             >
               {shown.message}
             </Text>
-            {failed ? (
+            {shown.action ? (
               <PressableScale
-                accessibilityLabel="Retry sorting"
+                accessibilityLabel={shown.action.label}
                 hitSlop={10}
                 haptic="light"
-                onPress={onRetry}
+                onPress={shown.action.onPress}
               >
-                <Text style={[typography.footnote, styles.retry, { color: theme.accent }]}>Retry</Text>
+                <Text style={[typography.footnote, styles.action, { color: theme.accent }]}>
+                  {shown.action.label}
+                </Text>
               </PressableScale>
             ) : null}
           </Animated.View>
@@ -117,5 +120,5 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   text: { flexShrink: 1 },
-  retry: { fontWeight: '700' },
+  action: { fontWeight: '700' },
 });

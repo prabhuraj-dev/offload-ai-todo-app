@@ -45,12 +45,16 @@ interface BoardProps {
   footer?: ReactNode;
   sortingIds: string[];
   inboxHint?: string | null;
+  /** The ids picked so far while todos are being selected for AI. Null when not selecting. */
+  selectedIds?: Set<string> | null;
   /** Scrolls this todo into view, for example right after it was added. */
   revealTodoId?: string | null;
   onToggle: (id: string) => void;
   onPressTodo: (todo: Todo) => void;
   onPressCategory: (category: Category) => void;
-  onMove: (todoId: string, categoryId: string | null, beforeId: string | null) => void;
+  onMove: (todoId: string, sectionId: string, beforeId: string | null) => void;
+  onSelectTodo?: (id: string) => void;
+  onSelectSection?: (section: Section) => void;
 }
 
 /** Distance from a screen edge at which a dragged row starts scrolling the list. */
@@ -68,17 +72,26 @@ export function Board({
   footer,
   sortingIds,
   inboxHint,
+  selectedIds = null,
   revealTodoId,
   onToggle,
   onPressTodo,
   onPressCategory,
   onMove,
+  onSelectTodo,
+  onSelectSection,
 }: BoardProps) {
   const { height: windowHeight } = useWindowDimensions();
   const rows = useMemo(() => buildRows(sections), [sections]);
   const keys = useMemo(() => rows.map((row) => row.key), [rows]);
   const layout = useMemo(() => computeOffsets(keys), [keys]);
   const sorting = useMemo(() => new Set(sortingIds), [sortingIds]);
+  const selecting = selectedIds !== null;
+  const categoryById = useMemo(() => {
+    const map = new Map<string, Category>();
+    for (const section of sections) if (section.category) map.set(section.category.id, section.category);
+    return map;
+  }, [sections]);
 
   const scrollRef = useAnimatedRef<Animated.ScrollView>();
   const scrollY = useScrollOffset(scrollRef);
@@ -118,7 +131,7 @@ export function Board({
   const commitDrop = useCallback(
     (finalKeys: string[], key: string) => {
       const drop = describeDrop(finalKeys, key);
-      if (drop) onMove(drop.todoId, drop.categoryId, drop.beforeId);
+      if (drop) onMove(drop.todoId, drop.sectionId, drop.beforeId);
     },
     [onMove],
   );
@@ -266,42 +279,60 @@ export function Board({
           {header}
         </View>
         <Animated.View style={rowsStyle}>
-          {rows.map((row, index) =>
-            row.kind === 'header' ? (
-              <RowShell
-                key={row.key}
-                rowKey={row.key}
-                initialTop={layout.offsets[row.key]}
-                index={index}
-                height={HEADER_HEIGHT}
-                draggable={false}
-              >
-                <GroupHeader
-                  category={row.section.category}
-                  count={row.section.todos.length}
-                  hint={row.section.category ? null : inboxHint}
-                  onPress={onPressCategory}
-                />
-              </RowShell>
-            ) : (
+          {rows.map((row, index) => {
+            if (row.kind === 'header') {
+              return (
+                <RowShell
+                  key={row.key}
+                  rowKey={row.key}
+                  initialTop={layout.offsets[row.key]}
+                  index={index}
+                  height={HEADER_HEIGHT}
+                  draggable={false}
+                >
+                  <GroupHeader
+                    section={row.section}
+                    hint={
+                      row.section.kind === 'inbox'
+                        ? inboxHint
+                        : row.section.kind === 'priority' && row.section.todos.length === 0
+                          ? 'For today and soon'
+                          : null
+                    }
+                    selecting={selecting}
+                    onPress={onPressCategory}
+                    onSelect={onSelectSection}
+                  />
+                </RowShell>
+              );
+            }
+            // Under Priority a todo keeps its own group, so the row carries that group's color and name.
+            const category =
+              row.section.category ??
+              (row.todo.categoryId ? (categoryById.get(row.todo.categoryId) ?? null) : null);
+            return (
               <RowShell
                 key={row.key}
                 rowKey={row.key}
                 initialTop={layout.offsets[row.key]}
                 index={index}
                 height={ROW_HEIGHT}
-                draggable={draggable}
+                draggable={draggable && !selecting}
               >
                 <TodoRow
                   todo={row.todo}
-                  color={row.section.category ? categoryColors[row.section.category.color] : INBOX_COLOR}
+                  color={category ? categoryColors[category.color] : INBOX_COLOR}
+                  tag={row.section.kind === 'priority' ? category?.name : null}
                   sorting={sorting.has(row.todo.id)}
+                  selecting={selecting}
+                  selected={selectedIds?.has(row.todo.id) ?? false}
                   onToggle={onToggle}
                   onPress={onPressTodo}
+                  onSelect={onSelectTodo}
                 />
               </RowShell>
-            ),
-          )}
+            );
+          })}
         </Animated.View>
         {footer}
         <Animated.View style={keyboardSpacerStyle} />

@@ -12,9 +12,8 @@ export type BoardRow =
 
 const HEADER_PREFIX = 'h:';
 const TODO_PREFIX = 't:';
-export const INBOX_KEY = '@inbox';
 
-export const headerKey = (categoryId: string | null) => `${HEADER_PREFIX}${categoryId ?? INBOX_KEY}`;
+export const headerKey = (sectionId: string) => `${HEADER_PREFIX}${sectionId}`;
 export const todoKey = (id: string) => `${TODO_PREFIX}${id}`;
 
 export function isHeaderKey(key: string): boolean {
@@ -26,7 +25,7 @@ export function isHeaderKey(key: string): boolean {
 export function buildRows(sections: Section[]): BoardRow[] {
   const rows: BoardRow[] = [];
   for (const section of sections) {
-    rows.push({ key: headerKey(section.categoryId), kind: 'header', section });
+    rows.push({ key: headerKey(section.id), kind: 'header', section });
     for (const todo of section.todos) rows.push({ key: todoKey(todo.id), kind: 'todo', todo, section });
   }
   return rows;
@@ -95,18 +94,18 @@ export function moveKey(keys: string[], from: number, to: number): string[] {
 export function describeDrop(
   keys: string[],
   dragKey: string,
-): { todoId: string; categoryId: string | null; beforeId: string | null } | null {
+): { todoId: string; sectionId: string; beforeId: string | null } | null {
   const index = keys.indexOf(dragKey);
   if (index < 1) return null;
-  let categoryId: string | null = null;
+  let sectionId: string | null = null;
   for (let i = index - 1; i >= 0; i--) {
     if (isHeaderKey(keys[i])) {
-      const raw = keys[i].slice(HEADER_PREFIX.length);
-      categoryId = raw === INBOX_KEY ? null : raw;
+      sectionId = keys[i].slice(HEADER_PREFIX.length);
       break;
     }
   }
+  if (sectionId === null) return null;
   const next = keys[index + 1];
   const beforeId = next && !isHeaderKey(next) ? next.slice(TODO_PREFIX.length) : null;
-  return { todoId: dragKey.slice(TODO_PREFIX.length), categoryId, beforeId };
+  return { todoId: dragKey.slice(TODO_PREFIX.length), sectionId, beforeId };
 }

@@ -1,37 +1,63 @@
-import { Inbox } from 'lucide-react-native';
+import { Inbox, Zap } from 'lucide-react-native';
 import { memo } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import type { Section } from '../../store/logic';
 import type { Category } from '../../store/types';
-import { categoryColors, INBOX_COLOR, spacing, type as typography, useTheme } from '../../theme';
+import {
+  categoryColors,
+  INBOX_COLOR,
+  PRIORITY_COLOR,
+  spacing,
+  type as typography,
+  useTheme,
+} from '../../theme';
 import { HEADER_HEIGHT } from './layout';
 
 interface GroupHeaderProps {
-  category: Category | null;
-  count: number;
+  section: Section;
   /** Short status shown on the right, such as AI progress for the Inbox. */
   hint?: string | null;
+  /** While todos are being picked, a header picks or clears its whole group. */
+  selecting?: boolean;
   onPress?: (category: Category) => void;
+  onSelect?: (section: Section) => void;
 }
 
-export const GroupHeader = memo(function GroupHeader({ category, count, hint, onPress }: GroupHeaderProps) {
+const names = { priority: 'Priority', inbox: 'Inbox' } as const;
+
+export const GroupHeader = memo(function GroupHeader({
+  section,
+  hint,
+  selecting = false,
+  onPress,
+  onSelect,
+}: GroupHeaderProps) {
   const theme = useTheme();
-  const name = category?.name ?? 'Inbox';
+  const { category, kind } = section;
+  const count = section.todos.length;
+  const name = kind === 'category' ? (category?.name ?? '') : names[kind];
   const empty = count === 0;
+  const pressable = selecting ? !empty && !!onSelect : !!category && !!onPress;
 
   return (
     <Pressable
-      accessibilityRole={category ? 'button' : 'header'}
+      accessibilityRole={pressable ? 'button' : 'header'}
       accessibilityLabel={`${name}, ${count} ${count === 1 ? 'item' : 'items'}`}
-      accessibilityHint={category ? 'Edits this group' : undefined}
-      disabled={!category || !onPress}
-      onPress={() => category && onPress?.(category)}
+      accessibilityHint={pressable ? (selecting ? 'Selects this group' : 'Edits this group') : undefined}
+      disabled={!pressable}
+      onPress={() => {
+        if (selecting) onSelect?.(section);
+        else if (category) onPress?.(category);
+      }}
       style={[styles.header, empty ? styles.empty : null]}
     >
-      {category ? (
-        <View style={[styles.dot, { backgroundColor: categoryColors[category.color] }]} />
-      ) : (
+      {kind === 'priority' ? (
+        <Zap size={14} color={PRIORITY_COLOR} fill={PRIORITY_COLOR} strokeWidth={2.2} />
+      ) : kind === 'inbox' ? (
         <Inbox size={14} color={INBOX_COLOR} strokeWidth={2.4} />
+      ) : (
+        <View style={[styles.dot, { backgroundColor: categoryColors[category?.color ?? 'slate'] }]} />
       )}
       <Text numberOfLines={1} style={[typography.caption, styles.name, { color: theme.textSecondary }]}>
         {name}

@@ -1,22 +1,31 @@
 import { LinearGradient } from 'expo-linear-gradient';
-import { CircleCheckBig, Feather, Settings2 } from 'lucide-react-native';
+import { CircleCheckBig, Feather, Settings2, WandSparkles } from 'lucide-react-native';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Keyboard, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { retryOrganize } from '../ai/organizer';
+import { organize, retryOrganize } from '../ai/organizer';
 import { providerLabels } from '../ai/types';
 import { useAutoOrganize } from '../ai/useAutoOrganize';
-import { type AiNotice, AiStatusPill } from '../components/AiStatusPill';
 import { Board } from '../components/board/Board';
 import { Composer, type TextInputRef } from '../components/Composer';
 import { EmptyState } from '../components/EmptyState';
 import { Glass } from '../components/Glass';
 import { PressableScale } from '../components/PressableScale';
 import { SegmentedControl } from '../components/SegmentedControl';
+import { SelectionBar } from '../components/SelectionBar';
+import type { StatusNotice } from '../components/StatusPill';
+import { haptics } from '../lib/haptics';
 import { useAiStore } from '../store/aiStore';
-import { buildSections, countOpen, MIN_ITEMS_FOR_PATTERN } from '../store/logic';
+import {
+  buildSections,
+  countOpen,
+  MAX_CAPTURE_LENGTH,
+  MAX_TODO_LENGTH,
+  MIN_ITEMS_FOR_PATTERN,
+  type Section,
+} from '../store/logic';
 import { useTodoStore } from '../store/todoStore';
 import type { BoardView, Category, Todo } from '../store/types';
 import { spacing, type as typography, useTheme } from '../theme';
@@ -33,6 +42,8 @@ function subtitleFor(view: BoardView, open: number, done: number): string {
   if (open === 0) return done === 0 ? 'Get it out of your head.' : 'All clear. Enjoy it.';
   return `${open} ${open === 1 ? 'thing' : 'things'} on your mind`;
 }
+
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? '' : 's'}`;
 
 export function HomeScreen() {
   const theme = useTheme();
@@ -54,6 +65,7 @@ export function HomeScreen() {
   const aiStatus = useAiStore((s) => s.status);
   const aiError = useAiStore((s) => s.error);
   const sortingIds = useAiStore((s) => s.sortingIds);
+  const capturing = useAiStore((s) => s.capturing);
   const lastResult = useAiStore((s) => s.lastResult);
 
   const [view, setView] = useState<BoardView>('active');
@@ -63,6 +75,8 @@ export function HomeScreen() {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [editTodoId, setEditTodoId] = useState<string | null>(null);
   const [categoryTarget, setCategoryTarget] = useState<CategorySheetTarget>(null);
+  // The todos picked for AI to sort again. Null while nothing is being picked.
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
   // The success notice shows until its result has been on screen long enough.
   const [seenResultAt, setSeenResultAt] = useState<number | null>(null);
 
@@ -71,8 +85,15 @@ export function HomeScreen() {
   const open = countOpen(todos);
   const done = todos.length - open;
   const aiMode = mode === 'ai';
+  const aiReady = aiMode && hasKey;
+  const selecting = selectedIds !== null && view === 'active' && aiReady;
   const sections = useMemo(() => buildSections(todos, categories, view), [todos, categories, view]);
   const selectedCategoryId = categories.some((c) => c.id === lastCategoryId) ? lastCategoryId : null;
+  // Todos can be checked off or deleted while they are being picked.
+  const pickedIds = useMemo(
+    () => (selectedIds ? todos.filter((t) => !t.done && selectedIds.has(t.id)).map((t) => t.id) : []),
+    [selectedIds, todos],
+  );
 
   useEffect(() => {
     const state = useTodoStore.getState();
@@ -97,9 +118,13 @@ export function HomeScreen() {
 
   const submit = useCallback(
     (text: string) => {
-      const state = useTodoStore.getState();
-      const isFirstEver = state.todos.length === 0 && state.settings.organizeMode === 'unset';
-      const id = addTodo(text, state.settings.organizeMode === 'manual' ? selectedCategoryId : null);
+      const { todos: current, settings } = useTodoStore.getState();
+      const isFirstEver = current.length === 0 && settings.organizeMode === 'unset';
+      const id = addTodo(text, {
+        categoryId: settings.organizeMode === 'manual' ? selectedCategoryId : null,
+        // Kept word for word until AI has turned it into clean todos. Without AI it just stays as typed.
+        raw: settings.organizeMode !== 'manual',
+      });
       if (!id) return;
       setView('active');
       setRevealTodoId(id);
@@ -129,11 +154,54 @@ export function HomeScreen() {
     setCategoryTarget({ mode: 'new' });
   }, []);
 
+  const changeView = useCallback((next: BoardView) => {
+    setSelectedIds(null);
+    setView(next);
+  }, []);
+
+  const toggleSelecting = useCallback(() => {
+    Keyboard.dismiss();
+    setSelectedIds((current) => (current ? null : new Set()));
+  }, []);
+
+  const selectTodo = useCallback((id: string) => {
+    setSelectedIds((current) => {
+      if (!current) return current;
+      const next = new Set(current);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const selectSection = useCallback((section: Section) => {
+    haptics.tick();
+    setSelectedIds((current) => {
+      if (!current) return current;
+      const next = new Set(current);
+      const ids = section.todos.map((t) => t.id);
+      // A group that is already fully picked is cleared instead.
+      if (ids.every((id) => next.has(id))) for (const id of ids) next.delete(id);
+      else for (const id of ids) next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleAll = () => {
+    setSelectedIds(
+      pickedIds.length === open ? new Set() : new Set(todos.filter((t) => !t.done).map((t) => t.id)),
+    );
+  };
+
+  const sortSelected = () => {
+    setSelectedIds(null);
+    if (pickedIds.length > 0) void organize({ ids: pickedIds });
+  };
+
   const name = providerLabels[provider];
   let inboxHint: string | null = null;
   if (aiMode && view === 'active') {
     if (!hasKey) inboxHint = 'Add a key in Settings';
-    else if (aiStatus === 'working') inboxHint = 'Sorting';
+    else if (aiStatus === 'working') inboxHint = capturing > 0 ? 'Tidying up' : 'Sorting';
     else if (aiStatus === 'error') inboxHint = 'Not sorted';
     else if (categories.length === 0 && open < MIN_ITEMS_FOR_PATTERN) {
       const left = MIN_ITEMS_FOR_PATTERN - open;
@@ -151,18 +219,29 @@ export function HomeScreen() {
         : lastResult && lastResult.at !== seenResultAt
           ? 'success'
           : null;
-  const noticeMessage =
-    noticeKind === 'working'
-      ? `Sorting ${sortingIds.length} with ${name}`
-      : noticeKind === 'error'
-        ? (aiError?.message ?? '')
-        : noticeKind === 'success' && lastResult
-          ? lastResult.created.length > 0
-            ? `Sorted into ${lastResult.created.slice(0, 3).join(', ')}${lastResult.created.length > 3 ? ' and more' : ''}`
-            : `Filed ${lastResult.sorted} ${lastResult.sorted === 1 ? 'todo' : 'todos'}`
-          : '';
-  const notice = useMemo<AiNotice | null>(
-    () => (noticeKind ? { kind: noticeKind, message: noticeMessage } : null),
+  let noticeMessage = '';
+  if (noticeKind === 'working') {
+    noticeMessage = capturing > 0 ? `Tidying up with ${name}` : `Sorting ${sortingIds.length} with ${name}`;
+  } else if (noticeKind === 'error') {
+    noticeMessage = aiError?.message ?? '';
+  } else if (noticeKind === 'success' && lastResult) {
+    const { added, placed, created, requested } = lastResult;
+    if (created.length > 0) {
+      noticeMessage = `Sorted into ${created.slice(0, 3).join(', ')}${created.length > 3 ? ' and more' : ''}`;
+    } else if (added > 1) noticeMessage = `Added ${plural(added, 'todo')}`;
+    else if (placed > 0) noticeMessage = `Filed ${plural(placed, 'todo')}`;
+    else if (requested) noticeMessage = 'Everything is already in place';
+  }
+  const notice = useMemo<StatusNotice | null>(
+    () =>
+      noticeKind && noticeMessage
+        ? {
+            kind: noticeKind,
+            message: noticeMessage,
+            action:
+              noticeKind === 'error' ? { label: 'Retry', onPress: () => void retryOrganize() } : undefined,
+          }
+        : null,
     [noticeKind, noticeMessage],
   );
 
@@ -174,10 +253,10 @@ export function HomeScreen() {
   const header = (
     <View style={styles.header}>
       <Text accessibilityRole="header" style={[typography.largeTitle, { color: theme.text }]}>
-        {view === 'active' ? 'Offload' : 'Done'}
+        {selecting ? 'Sort again' : view === 'active' ? 'Offload' : 'Done'}
       </Text>
       <Text style={[typography.subhead, { color: theme.textSecondary }]}>
-        {subtitleFor(view, open, done)}
+        {selecting ? `Pick the todos ${name} should sort again.` : subtitleFor(view, open, done)}
       </Text>
     </View>
   );
@@ -189,7 +268,7 @@ export function HomeScreen() {
         title={done === 0 ? 'A clear head starts here' : 'Nothing left to do'}
         body={
           done === 0
-            ? 'Type whatever is on your mind below. Offload keeps it organized so you do not have to.'
+            ? 'Type or say whatever is on your mind below. Offload keeps it organized so you do not have to.'
             : 'Add the next thing whenever it comes to you.'
         }
       />
@@ -223,11 +302,14 @@ export function HomeScreen() {
           footer={footer}
           sortingIds={sortingIds}
           inboxHint={inboxHint}
+          selectedIds={selecting ? selectedIds : null}
           revealTodoId={view === 'active' ? revealTodoId : null}
           onToggle={toggleDone}
           onPressTodo={openTodo}
           onPressCategory={openCategory}
           onMove={moveTodo}
+          onSelectTodo={selectTodo}
+          onSelectSection={selectSection}
         />
       </Animated.View>
 
@@ -246,22 +328,42 @@ export function HomeScreen() {
             { value: 'done', label: 'Done', badge: done },
           ]}
           value={view}
-          onChange={setView}
+          onChange={changeView}
           height={TOP_BAR_HEIGHT}
         />
-        <PressableScale
-          accessibilityLabel="Settings"
-          haptic="light"
-          scaleTo={0.9}
-          onPress={() => {
-            Keyboard.dismiss();
-            setSettingsOpen(true);
-          }}
-        >
-          <Glass interactive radius={TOP_BAR_HEIGHT / 2} style={styles.iconButton}>
-            <Settings2 size={20} color={theme.text} strokeWidth={2.1} />
-          </Glass>
-        </PressableScale>
+        <View style={styles.topActions}>
+          {aiReady && view === 'active' && open > 0 ? (
+            <PressableScale
+              accessibilityLabel={selecting ? 'Stop picking todos' : 'Sort todos again with AI'}
+              accessibilityState={{ selected: selecting }}
+              haptic="light"
+              scaleTo={0.9}
+              onPress={toggleSelecting}
+            >
+              <Glass
+                interactive
+                radius={TOP_BAR_HEIGHT / 2}
+                tint={selecting ? theme.accent : undefined}
+                style={styles.iconButton}
+              >
+                <WandSparkles size={20} color={selecting ? theme.onAccent : theme.text} strokeWidth={2.1} />
+              </Glass>
+            </PressableScale>
+          ) : null}
+          <PressableScale
+            accessibilityLabel="Settings"
+            haptic="light"
+            scaleTo={0.9}
+            onPress={() => {
+              Keyboard.dismiss();
+              setSettingsOpen(true);
+            }}
+          >
+            <Glass interactive radius={TOP_BAR_HEIGHT / 2} style={styles.iconButton}>
+              <Settings2 size={20} color={theme.text} strokeWidth={2.1} />
+            </Glass>
+          </PressableScale>
+        </View>
       </View>
 
       <Composer
@@ -270,11 +372,22 @@ export function HomeScreen() {
         showChips={mode === 'manual'}
         categories={categories}
         selectedCategoryId={selectedCategoryId}
+        // With AI on, one entry may hold several todos, or a todo wrapped in a spoken ramble.
+        maxLength={aiReady ? MAX_CAPTURE_LENGTH : MAX_TODO_LENGTH}
+        hidden={selecting}
+        notice={notice}
         onSelectCategory={setLastCategory}
         onAddCategory={openNewCategory}
         onSubmit={submit}
         onHeightChange={setComposerHeight}
-        accessory={<AiStatusPill notice={notice} onRetry={() => void retryOrganize()} />}
+      />
+      <SelectionBar
+        visible={selecting}
+        count={pickedIds.length}
+        total={open}
+        onCancel={() => setSelectedIds(null)}
+        onToggleAll={toggleAll}
+        onSort={sortSelected}
       />
 
       <SettingsSheet
@@ -314,6 +427,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
   },
+  topActions: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   iconButton: {
     width: TOP_BAR_HEIGHT,
     height: TOP_BAR_HEIGHT,

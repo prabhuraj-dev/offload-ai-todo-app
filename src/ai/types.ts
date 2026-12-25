@@ -1,4 +1,4 @@
-import type { AiProvider, Assignment } from '../store/types';
+import type { AiModel, AiProvider, Assignment, CapturedTodo, OrganizeResult } from '../store/types';
 
 export type FetchLike = typeof fetch;
 
@@ -8,16 +8,26 @@ export interface CategoryContext {
   examples: string[];
 }
 
-export interface CategorizeRequest {
+export interface OrganizeRequest {
   provider: AiProvider;
   apiKey: string;
+  /** The model picked in Settings. Defaults to the provider's built-in model. */
+  model?: AiModel;
+  /** Raw captures to turn into clean todos: split, tidied and filed. */
+  entries: { id: string; text: string }[];
+  /** Todos already on the list. They are only filed, never reworded. */
   todos: { id: string; text: string }[];
   categories: CategoryContext[];
+  /** False while the list is too short to see a pattern worth naming. */
+  allowNewCategories: boolean;
+  /** The current date in words, so "tomorrow" and "by Friday" can be judged. */
+  today: string;
   /** Injected in tests. Defaults to the platform fetch. */
   fetch?: FetchLike;
 }
 
-export type AiErrorCode = 'auth' | 'network' | 'rate_limit' | 'refused' | 'bad_response' | 'unknown';
+export type AiErrorCode =
+  'auth' | 'network' | 'rate_limit' | 'refused' | 'model' | 'bad_response' | 'unknown';
 
 export class AiError extends Error {
   readonly code: AiErrorCode;
@@ -44,4 +54,10 @@ export const providerKeyHints: Record<AiProvider, string> = {
   openai: 'sk-...',
 };
 
-export type { Assignment };
+/** The model each provider uses until the user picks another. */
+export const defaultModels: Record<AiProvider, AiModel> = {
+  anthropic: { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', supportsEffort: true },
+  openai: { id: 'gpt-5.4-mini', name: 'gpt-5.4-mini' },
+};
+
+export type { AiModel, Assignment, CapturedTodo, OrganizeResult };

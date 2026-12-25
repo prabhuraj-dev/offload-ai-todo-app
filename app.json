@@ -74,7 +74,14 @@
           }
         }
       ],
-      "expo-build-properties"
+      "expo-build-properties",
+      [
+        "expo-speech-recognition",
+        {
+          "microphonePermission": "Offload listens while you dictate a todo, so you can add it without typing.",
+          "speechRecognitionPermission": "Offload turns what you say into the text of a new todo."
+        }
+      ]
     ]
   }
 }
