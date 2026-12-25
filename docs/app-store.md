@@ -59,11 +59,25 @@ All files are opaque PNGs, since App Store Connect rejects screenshots with tran
 
 The app is iPhone only, so no iPad screenshots are needed.
 
+These screenshots were taken before voice input and the Priority section were added.
+The composer now shows a microphone and the board has a Priority section at the top, so capture the set again before submitting an update.
+
 ### App Privacy answers
 
 Answer "No, we do not collect data from this app".
 Offload has no server, no analytics and no tracking, and the privacy manifest in `app.json` declares the same.
 Todo text sent to Claude or OpenAI goes from the device to the user's own API account with that provider, at the user's explicit request, and the developer never receives it.
+Dictation uses the speech recognition built into iOS, so any audio that leaves the device goes to Apple under the permission iOS itself asks for, and the developer never receives it either.
+
+### Permissions
+
+The build declares two usage descriptions, set through the `expo-speech-recognition` plugin in `app.json`:
+
+- Microphone: "Offload listens while you dictate a todo, so you can add it without typing."
+- Speech recognition: "Offload turns what you say into the text of a new todo."
+
+iOS shows them the first time the microphone button is tapped.
+The app works fully without either permission.
 
 ### Export compliance
 
@@ -89,11 +103,13 @@ Paste this into the Notes field:
 ```
 Offload is a todo list that runs entirely on the device. There is no account and no sign in, so no demo credentials are needed.
 
-Everything works without AI: add todos, choose "I'll pick the groups" on the first run, create groups, drag todos between groups by holding a row, and check them off to move them to the Done view.
+Everything works without AI: add todos by typing or by tapping the microphone, choose "I'll pick the groups" on the first run, create groups, drag todos between groups or into Priority by holding a row, and check them off to move them to the Done view.
+
+The microphone button uses Apple's speech recognition to dictate a todo. It asks for the microphone and speech recognition permissions on first use, and the app keeps working if they are declined.
 
 AI sorting is optional and uses the user's own API key from Anthropic (Claude) or OpenAI, entered in the app and stored in the iOS Keychain. The app clearly states, before the user turns it on, that the text of their todos is sent to the provider they picked. Requests go directly from the device to that provider. We operate no server and collect no data.
 
-To test AI sorting, choose "Let AI sort it" on the first run (or Settings > AI sorting), paste a Claude or OpenAI API key, then add five or more todos. The app files them into groups a moment later.
+To test AI sorting, choose "Let AI sort it" on the first run (or Settings > AI sorting), paste a Claude or OpenAI API key, then add five or more todos. The app tidies each entry into clean todos, splits an entry that holds several, and files them into groups a moment later. Settings > Model lists the models the key can use.
 ```
 
 ## Releasing an update

@@ -11,7 +11,7 @@ The short version: your list stays on your device, and the developer of Offload 
 Offload stores the following on your device only:
 
 - The todos you write, the groups they belong to, and whether they are done.
-- Your app settings, such as whether AI sorting is on.
+- Your app settings, such as whether AI sorting is on and which model it uses.
 - Your API key for Claude or OpenAI, if you add one. It is kept in the iOS Keychain, is only readable while your device is unlocked, and is not included in iCloud Keychain sync.
 
 There is no account, no sign up, and no server operated by Offload.
@@ -19,14 +19,19 @@ The developer has no access to anything listed above.
 
 ## What leaves your device
 
-Nothing leaves your device unless you turn on AI sorting.
+Nothing leaves your device unless you turn on AI sorting or use dictation.
+
+### AI sorting
 
 AI sorting is optional and off until you choose it and add your own API key.
 While it is on, Offload sends the following directly from your device to the provider you picked, over an encrypted connection:
 
-- The text of the todos that need sorting.
+- The text of what you add, so it can be turned into clean todos, and the text of the todos that need sorting.
 - The names of your existing groups, with a few example todos from each, so new todos can be filed consistently.
+- Today's date, so that words like "tomorrow" can be understood.
 - Your API key for that provider, to authorize the request.
+
+Your key is also used to ask the provider which models it can use, when you open the model list in Settings.
 
 The provider is either Anthropic (Claude) or OpenAI, whichever you selected in the app.
 The request goes straight to that provider and does not pass through any server run by Offload.
@@ -37,6 +42,20 @@ The provider handles this data under its own terms and privacy policy, and under
 
 You can turn AI sorting off at any time in Settings.
 Offload then stops sending anything.
+
+### Dictation
+
+Dictation is optional.
+It only runs while you have tapped the microphone in the app, and iOS asks for your permission the first time.
+
+Offload uses the speech recognition built into iOS, which is provided by Apple.
+Where your iPhone supports on-device recognition for your language, the audio is processed on the device.
+Otherwise iOS sends the audio to Apple to be turned into text, under Apple's privacy policy: https://www.apple.com/legal/privacy/
+
+Offload does not record, store or keep the audio.
+It only receives the resulting text, which goes into the todo field for you to review.
+The developer never receives the audio or the text.
+You can withdraw the microphone and speech recognition permissions at any time in the iOS Settings app.
 
 ## What Offload does not do
 
