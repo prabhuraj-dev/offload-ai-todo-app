@@ -14,6 +14,8 @@ interface AiState {
   sortingIds: string[];
   /** Todos a failed run already tried, so a broken key cannot cause a retry loop. */
   failedIds: string[];
+  /** Outcome of the latest successful run, for a brief confirmation. */
+  lastResult: { sorted: number; created: string[]; at: number } | null;
 
   loadKeys: () => Promise<void>;
   saveKey: (provider: AiProvider, key: string) => Promise<void>;
@@ -28,6 +30,7 @@ export const useAiStore = create<AiState>()((set) => ({
   error: null,
   sortingIds: [],
   failedIds: [],
+  lastResult: null,
 
   loadKeys: async () => {
     const [anthropic, openai] = await Promise.all([

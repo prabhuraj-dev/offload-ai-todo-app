@@ -1,0 +1,137 @@
+import { type ReactNode, useEffect, useState } from 'react';
+import { Keyboard, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
+import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+
+import { radii, spacing, springs, type as typography, useTheme } from '../theme';
+import { Glass } from './Glass';
+
+interface SheetProps {
+  visible: boolean;
+  onClose: () => void;
+  title?: string;
+  subtitle?: string;
+  children: ReactNode;
+  /** Keeps the panel from collapsing between steps of different heights. */
+  minHeight?: number;
+}
+
+const DISMISS_DISTANCE = 110;
+const DISMISS_VELOCITY = 900;
+
+/**
+ * A floating glass panel that rises from the bottom edge, follows the keyboard,
+ * and can be flicked away from its header.
+ */
+export function Sheet({ visible, onClose, title, subtitle, children, minHeight }: SheetProps) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  const { height: windowHeight } = useWindowDimensions();
+  const [mounted, setMounted] = useState(visible);
+  const progress = useSharedValue(0);
+  const drag = useSharedValue(0);
+  const { height: keyboardHeight } = useReanimatedKeyboardAnimation();
+
+  useEffect(() => {
+    if (visible) {
+      setMounted(true);
+      drag.value = 0;
+      progress.value = withSpring(1, springs.sheet);
+    } else {
+      Keyboard.dismiss();
+      progress.value = withTiming(0, { duration: 220 }, (finished) => {
+        if (finished) runOnJS(setMounted)(false);
+      });
+    }
+  }, [visible, drag, progress]);
+
+  const pan = usePanGesture({
+    activeOffsetY: [-8, 8],
+    onUpdate: (event) => {
+      'worklet';
+      // Pulling up meets resistance, pulling down follows the finger.
+      drag.value = event.translationY > 0 ? event.translationY : event.translationY * 0.15;
+    },
+    onDeactivate: (event) => {
+      'worklet';
+      if (event.translationY > DISMISS_DISTANCE || event.velocityY > DISMISS_VELOCITY) {
+        runOnJS(onClose)();
+      } else {
+        drag.value = withSpring(0, springs.sheet);
+      }
+    },
+  });
+
+  const bottomGap = Math.max(insets.bottom, spacing.sm);
+  const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
+  const panelStyle = useAnimatedStyle(() => {
+    // The keyboard height is negative while open. Sit just above it, giving
+    // back the safe-area gap the keyboard already covers.
+    const keyboardLift = Math.min(0, keyboardHeight.value + bottomGap - spacing.sm);
+    return {
+      transform: [
+        { translateY: interpolate(progress.value, [0, 1], [windowHeight * 0.6, 0]) + drag.value + keyboardLift },
+      ],
+      opacity: interpolate(progress.value, [0, 0.4], [0, 1], 'clamp'),
+    };
+  });
+
+  if (!mounted) return null;
+
+  return (
+    <View style={StyleSheet.absoluteFill} pointerEvents={visible ? 'auto' : 'none'}>
+      <Animated.View style={[StyleSheet.absoluteFill, { backgroundColor: theme.scrim }, backdropStyle]}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Close"
+          style={StyleSheet.absoluteFill}
+          onPress={onClose}
+        />
+      </Animated.View>
+      <Animated.View
+        accessibilityViewIsModal
+        style={[styles.panelWrap, { bottom: bottomGap, maxHeight: windowHeight - insets.top - 24 - bottomGap }, panelStyle]}
+      >
+        <Glass radius={radii.sheet} style={[styles.panel, { minHeight }]}>
+          <GestureDetector gesture={pan}>
+            <View style={styles.header}>
+              <View style={[styles.grabber, { backgroundColor: theme.textTertiary }]} />
+              {title ? <Text style={[typography.title, styles.title, { color: theme.text }]}>{title}</Text> : null}
+              {subtitle ? (
+                <Text style={[typography.subhead, styles.subtitle, { color: theme.textSecondary }]}>{subtitle}</Text>
+              ) : null}
+            </View>
+          </GestureDetector>
+          {children}
+        </Glass>
+      </Animated.View>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  panelWrap: {
+    position: 'absolute',
+    left: spacing.sm,
+    right: spacing.sm,
+    borderRadius: radii.sheet,
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 30,
+    shadowOffset: { width: 0, height: 12 },
+  },
+  panel: { flexShrink: 1, paddingBottom: spacing.xl },
+  header: { paddingTop: spacing.sm, paddingHorizontal: spacing.xl, paddingBottom: spacing.md },
+  grabber: { alignSelf: 'center', width: 36, height: 5, borderRadius: 3, marginBottom: spacing.lg, opacity: 0.7 },
+  title: { textAlign: 'left' },
+  subtitle: { marginTop: 4 },
+});

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "offload-web",
+      "runtimeExecutable": "/bin/zsh",
+      "runtimeArgs": ["-c", "source ~/.nvm/nvm.sh && nvm use 22.22.3 >/dev/null && npx expo start --web --port 8081"],
+      "port": 8081
+    }
+  ]
+}

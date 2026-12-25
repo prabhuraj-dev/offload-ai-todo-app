@@ -1,4 +1,4 @@
-import { useColorScheme } from 'react-native';
+import { Platform, useColorScheme } from 'react-native';
 
 import { palettes, type Palette } from './colors';
 
@@ -12,8 +12,8 @@ export const spacing = { xs: 4, sm: 8, md: 12, lg: 16, xl: 20, xxl: 28 } as cons
 
 export const radii = { row: 18, card: 24, sheet: 34, pill: 999 } as const;
 
-/** SF Pro Rounded on iOS. Other platforms fall back to the system face. */
-export const ROUNDED = 'ui-rounded';
+/** SF Pro Rounded on iOS. Other platforms use their system face. */
+export const ROUNDED = Platform.select({ ios: 'ui-rounded', default: undefined });
 
 export const type = {
   largeTitle: { fontSize: 34, lineHeight: 40, fontWeight: '700', fontFamily: ROUNDED, letterSpacing: 0.2 },

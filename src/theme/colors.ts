@@ -16,6 +16,8 @@ export interface Palette {
   glassFallback: string;
   glassBorder: string;
   scrim: string;
+  /** Background color at full and zero alpha, for edge fades over scrolling content. */
+  fade: readonly [string, string];
   accent: string;
   onAccent: string;
   danger: string;
@@ -38,6 +40,7 @@ export const palettes: Record<Scheme, Palette> = {
     glassFallback: 'rgba(255,255,255,0.55)',
     glassBorder: 'rgba(255,255,255,0.85)',
     scrim: 'rgba(15,12,32,0.28)',
+    fade: ['rgba(243,241,251,0.94)', 'rgba(243,241,251,0)'],
     accent: '#6A4DFF',
     onAccent: '#FFFFFF',
     danger: '#E5484D',
@@ -58,6 +61,7 @@ export const palettes: Record<Scheme, Palette> = {
     glassFallback: 'rgba(28,26,44,0.55)',
     glassBorder: 'rgba(255,255,255,0.16)',
     scrim: 'rgba(0,0,0,0.5)',
+    fade: ['rgba(10,9,18,0.92)', 'rgba(10,9,18,0)'],
     accent: '#9C89FF',
     onAccent: '#0A0912',
     danger: '#FF6369',

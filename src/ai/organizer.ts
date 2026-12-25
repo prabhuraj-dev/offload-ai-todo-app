@@ -48,7 +48,7 @@ export async function organize(options: { everything?: boolean } = {}): Promise<
       todos: targets.map(({ id, text }) => ({ id, text })),
       categories: buildCategoryContext(categories, todos, new Set(targetIds)),
     });
-    useTodoStore.getState().applyAssignments(assignments, { force: everything });
+    const created = useTodoStore.getState().applyAssignments(assignments, { force: everything });
 
     // Anything the model skipped stays in the Inbox. Remember it so the next
     // automatic pass does not send the same todo forever.
@@ -57,6 +57,7 @@ export async function organize(options: { everything?: boolean } = {}): Promise<
     useAiStore.setState((s) => ({
       status: 'idle',
       sortingIds: [],
+      lastResult: { sorted: assigned.size, created: created.map((c) => c.name), at: Date.now() },
       failedIds: skipped.length ? [...new Set([...s.failedIds, ...skipped])] : s.failedIds,
     }));
     return 'sorted';

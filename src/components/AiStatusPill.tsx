@@ -1,0 +1,90 @@
+import { CircleAlert, Sparkles } from 'lucide-react-native';
+import { useEffect, useState } from 'react';
+import { StyleSheet, Text } from 'react-native';
+import Animated, {
+  interpolate,
+  runOnJS,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+  withTiming,
+} from 'react-native-reanimated';
+
+import { spacing, springs, type as typography, useTheme } from '../theme';
+import { Glass } from './Glass';
+import { PressableScale } from './PressableScale';
+
+export type AiNotice =
+  | { kind: 'working'; message: string }
+  | { kind: 'success'; message: string }
+  | { kind: 'error'; message: string };
+
+interface AiStatusPillProps {
+  notice: AiNotice | null;
+  top: number;
+  onRetry: () => void;
+}
+
+/** A small glass capsule under the top bar that reports what the AI is doing. */
+export function AiStatusPill({ notice, top, onRetry }: AiStatusPillProps) {
+  const theme = useTheme();
+  // Keep the last notice on screen while it animates away.
+  const [shown, setShown] = useState<AiNotice | null>(notice);
+  const visible = useSharedValue(0);
+
+  useEffect(() => {
+    if (notice) {
+      setShown(notice);
+      visible.value = withSpring(1, springs.snappy);
+    } else {
+      visible.value = withTiming(0, { duration: 200 }, (finished) => {
+        if (finished) runOnJS(setShown)(null);
+      });
+    }
+  }, [notice, visible]);
+
+  const style = useAnimatedStyle(() => ({
+    opacity: visible.value,
+    transform: [
+      { translateY: interpolate(visible.value, [0, 1], [-14, 0]) },
+      { scale: interpolate(visible.value, [0, 1], [0.94, 1]) },
+    ],
+  }));
+
+  if (!shown) return null;
+  const failed = shown.kind === 'error';
+
+  return (
+    <Animated.View pointerEvents="box-none" style={[styles.wrap, { top }, style]}>
+      <Glass radius={20} style={styles.pill} accessibilityLiveRegion="polite">
+        {failed ? (
+          <CircleAlert size={15} color={theme.danger} strokeWidth={2.4} />
+        ) : (
+          <Sparkles size={15} color={theme.accent} strokeWidth={2.4} />
+        )}
+        <Text numberOfLines={1} style={[typography.footnote, styles.text, { color: theme.text }]}>
+          {shown.message}
+        </Text>
+        {failed ? (
+          <PressableScale accessibilityLabel="Retry sorting" hitSlop={10} haptic="light" onPress={onRetry}>
+            <Text style={[typography.footnote, styles.retry, { color: theme.accent }]}>Retry</Text>
+          </PressableScale>
+        ) : null}
+      </Glass>
+    </Animated.View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { position: 'absolute', left: spacing.xl, right: spacing.xl, alignItems: 'center' },
+  pill: {
+    height: 40,
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: spacing.sm,
+    paddingHorizontal: spacing.lg,
+  },
+  text: { flexShrink: 1 },
+  retry: { fontWeight: '700' },
+});
