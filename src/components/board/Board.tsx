@@ -1,4 +1,4 @@
-import { type ReactNode, useCallback, useEffect, useMemo, useRef } from 'react';
+import { type ReactNode, useCallback, useEffect, useMemo } from 'react';
 import { type LayoutChangeEvent, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, {
@@ -96,13 +96,12 @@ export function Board({
   const dragTranslation = useSharedValue(0);
   const fingerY = useSharedValue(0);
 
-  const stagger = useRef(true);
+  // A shared value, not a ref: the context is captured by worklets, which freeze plain objects.
+  const stagger = useSharedValue(true);
   useEffect(() => {
-    const timer = setTimeout(() => {
-      stagger.current = false;
-    }, 500);
+    const timer = setTimeout(() => stagger.set(false), 500);
     return () => clearTimeout(timer);
-  }, []);
+  }, [stagger]);
 
   // The store is the source of truth. Whenever it produces a new order, hand
   // it to the UI thread, where each row springs to its new offset.

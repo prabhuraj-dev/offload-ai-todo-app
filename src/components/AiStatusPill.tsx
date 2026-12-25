@@ -1,3 +1,4 @@
+import { LinearGradient } from 'expo-linear-gradient';
 import { CircleAlert, Sparkles } from 'lucide-react-native';
 import { useEffect, useState } from 'react';
 import { StyleSheet, Text } from 'react-native';
@@ -23,6 +24,9 @@ interface AiStatusPillProps {
   notice: AiNotice | null;
   onRetry: () => void;
 }
+
+/** How far above the pill its shade starts clearing the list. */
+const SHADE_LEAD = 40;
 
 /** A small glass capsule, floating above the composer, that reports what the AI is doing. */
 export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
@@ -54,42 +58,63 @@ export function AiStatusPill({ notice, onRetry }: AiStatusPillProps) {
   }));
 
   const contentStyle = useAnimatedStyle(() => ({ opacity: LIQUID_GLASS ? visible.value : 1 }));
+  const shadeStyle = useAnimatedStyle(() => ({ opacity: visible.value }));
 
   if (!shown) return null;
   const failed = shown.kind === 'error';
 
   return (
-    <Animated.View pointerEvents="box-none" style={[styles.wrap, style]}>
-      <Glass radius={20} visible={!!notice} style={styles.pill} accessibilityLiveRegion="polite">
-        <Animated.View style={[styles.content, contentStyle]}>
-          {failed ? (
-            <CircleAlert size={15} color={theme.danger} strokeWidth={2.4} />
-          ) : (
-            <Sparkles size={15} color={theme.accent} strokeWidth={2.4} />
-          )}
-          <Text numberOfLines={1} style={[typography.footnote, styles.text, { color: theme.text }]}>
-            {shown.message}
-          </Text>
-          {failed ? (
-            <PressableScale accessibilityLabel="Retry sorting" hitSlop={10} haptic="light" onPress={onRetry}>
-              <Text style={[typography.footnote, styles.retry, { color: theme.accent }]}>Retry</Text>
-            </PressableScale>
-          ) : null}
-        </Animated.View>
-      </Glass>
-    </Animated.View>
+    <>
+      {/* The pill floats over the list: a shade clears the rows behind it so they do not show through the glass. */}
+      <Animated.View pointerEvents="none" style={[styles.shade, shadeStyle]}>
+        <LinearGradient
+          colors={[theme.backgroundClear, theme.background]}
+          locations={[0, 0.45]}
+          style={StyleSheet.absoluteFill}
+        />
+      </Animated.View>
+      <Animated.View pointerEvents="box-none" style={[styles.wrap, style]}>
+        <Glass radius={20} visible={!!notice} style={styles.pill} accessibilityLiveRegion="polite">
+          <Animated.View style={[styles.content, contentStyle]}>
+            {failed ? (
+              <CircleAlert size={15} color={theme.danger} strokeWidth={2.4} />
+            ) : (
+              <Sparkles size={15} color={theme.accent} strokeWidth={2.4} />
+            )}
+            {/* Progress stays on one line. A failure may need two to say what went wrong. */}
+            <Text
+              numberOfLines={failed ? 2 : 1}
+              style={[typography.footnote, styles.text, { color: theme.text }]}
+            >
+              {shown.message}
+            </Text>
+            {failed ? (
+              <PressableScale
+                accessibilityLabel="Retry sorting"
+                hitSlop={10}
+                haptic="light"
+                onPress={onRetry}
+              >
+                <Text style={[typography.footnote, styles.retry, { color: theme.accent }]}>Retry</Text>
+              </PressableScale>
+            ) : null}
+          </Animated.View>
+        </Glass>
+      </Animated.View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
+  shade: { position: 'absolute', left: -spacing.md, right: -spacing.md, top: -SHADE_LEAD, bottom: 0 },
   wrap: { alignItems: 'center', paddingHorizontal: spacing.sm },
-  pill: { height: 40, maxWidth: '100%' },
+  pill: { minHeight: 40, maxWidth: '100%', justifyContent: 'center' },
   content: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.sm,
     paddingHorizontal: spacing.lg,
+    paddingVertical: 10,
   },
   text: { flexShrink: 1 },
   retry: { fontWeight: '700' },

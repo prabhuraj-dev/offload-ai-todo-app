@@ -45,7 +45,7 @@ export type TextInputRef = ComponentRef<typeof TextInput>;
 export const COMPOSER_HEIGHT = 54;
 
 /** How far above the dock the list starts dissolving. */
-const FADE_LEAD = 44;
+const FADE_LEAD = 64;
 
 export function Composer({
   inputRef,
@@ -113,6 +113,11 @@ export function Composer({
         locations={[0, FADE_LEAD / (FADE_LEAD + dockHeight + bottomGap)]}
         style={[styles.fade, { bottom: -bottomGap }]}
       />
+      {/* The keyboard is see-through, so the page continues behind it instead of ghosted rows. */}
+      <View
+        pointerEvents="none"
+        style={[styles.keyboardBacking, { marginTop: bottomGap, backgroundColor: theme.background }]}
+      />
       {accessory ? (
         <View pointerEvents="box-none" style={styles.accessory}>
           {accessory}
@@ -175,6 +180,7 @@ export function Composer({
 const styles = StyleSheet.create({
   dock: { position: 'absolute', left: spacing.md, right: spacing.md },
   fade: { position: 'absolute', left: -spacing.md, right: -spacing.md, top: -FADE_LEAD },
+  keyboardBacking: { position: 'absolute', left: -spacing.md, right: -spacing.md, top: '100%', height: 640 },
   accessory: { position: 'absolute', left: 0, right: 0, bottom: '100%', paddingBottom: spacing.sm },
   chips: { marginBottom: spacing.sm, marginHorizontal: -spacing.md },
   // A box shadow is drawn from the view's shape, so it stays cheap on a see-through view.

@@ -1,4 +1,4 @@
-import { createContext, type RefObject, useContext } from 'react';
+import { createContext, useContext } from 'react';
 import type { DerivedValue, SharedValue } from 'react-native-reanimated';
 
 export interface BoardContextValue {
@@ -12,7 +12,7 @@ export interface BoardContextValue {
   /** Ends the drag and returns the offset the row should settle at. */
   endDrag: () => number;
   /** True during the first paint, when rows cascade in. */
-  stagger: RefObject<boolean>;
+  stagger: SharedValue<boolean>;
 }
 
 export const BoardContext = createContext<BoardContextValue | null>(null);

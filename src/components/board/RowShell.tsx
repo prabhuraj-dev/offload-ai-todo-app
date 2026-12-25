@@ -38,7 +38,7 @@ export function RowShell({ rowKey, initialTop, index, height, draggable, childre
   const enter = useSharedValue(0);
 
   useEffect(() => {
-    const delay = board.stagger.current ? Math.min(index, 14) * STAGGER_MS : 0;
+    const delay = board.stagger.get() ? Math.min(index, 14) * STAGGER_MS : 0;
     enter.set(withDelay(delay, withSpring(1, springs.layout)));
     // Mount-only: the cascade must not replay when the row's index changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps

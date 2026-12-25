@@ -168,6 +168,7 @@ export function HomeScreen() {
 
   const topBarTop = insets.top + spacing.xs + 2;
   const topInset = topBarTop + TOP_BAR_HEIGHT + spacing.md;
+  const topFadeHeight = topInset + spacing.xl;
   const showEmpty = view === 'active' ? open === 0 : done === 0;
 
   const header = (
@@ -230,12 +231,12 @@ export function HomeScreen() {
         />
       </Animated.View>
 
-      {/* Softens content as it scrolls under the status bar and floating controls. */}
+      {/* Rows are gone by the time they reach the floating controls, and dissolve just below them. */}
       <LinearGradient
         pointerEvents="none"
         colors={[theme.background, theme.backgroundClear]}
-        locations={[0.4, 1]}
-        style={[styles.topFade, { height: topInset + spacing.lg }]}
+        locations={[(topBarTop + TOP_BAR_HEIGHT) / topFadeHeight, 1]}
+        style={[styles.topFade, { height: topFadeHeight }]}
       />
 
       <View style={[styles.topBar, { top: topBarTop }]}>

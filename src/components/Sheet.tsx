@@ -86,12 +86,15 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
   });
 
   const bottomGap = Math.max(insets.bottom, spacing.sm);
+  const maxPanelHeight = windowHeight - insets.top - 24 - bottomGap;
   const backdropStyle = useAnimatedStyle(() => ({ opacity: progress.value }));
   const panelStyle = useAnimatedStyle(() => {
     // The keyboard height is negative while open. Sit just above it, giving
     // back the safe-area gap the keyboard already covers.
     const keyboardLift = Math.min(0, keyboardHeight.value + bottomGap - spacing.sm);
     return {
+      // A tall panel gives up the height the keyboard takes, so its top stays on screen.
+      maxHeight: maxPanelHeight + keyboardLift,
       transform: [
         {
           translateY: interpolate(progress.value, [0, 1], [travel.value, 0]) + drag.value + keyboardLift,
@@ -122,11 +125,7 @@ export function Sheet({ visible, onClose, title, subtitle, children, minHeight }
       <Animated.View
         accessibilityViewIsModal
         onLayout={onPanelLayout}
-        style={[
-          styles.panelWrap,
-          { bottom: bottomGap, maxHeight: windowHeight - insets.top - 24 - bottomGap },
-          panelStyle,
-        ]}
+        style={[styles.panelWrap, { bottom: bottomGap }, panelStyle]}
       >
         <Glass dense radius={radii.sheet} style={[styles.panel, { minHeight }]}>
           <GestureDetector gesture={pan}>
