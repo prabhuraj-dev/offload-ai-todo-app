@@ -1,13 +1,16 @@
 import {
   applyOrganizeResult,
   buildSections,
+  cleanNotes,
   fileTodo,
   INBOX_SECTION,
+  MAX_NOTES_LENGTH,
   MAX_TODOS_PER_CAPTURE,
   moveTodo,
   nextCategoryColor,
   pendingForAi,
   PRIORITY_SECTION,
+  withNotes,
 } from '../logic';
 import { migrateState } from '../todoStore';
 import type { Category, OrganizeResult, Todo } from '../types';
@@ -260,6 +263,17 @@ describe('applyOrganizeResult', () => {
     expect(result).toMatchObject({ added: 2, placed: 2, unfiledIds: [] });
   });
 
+  it("keeps a note on the todo that takes the capture's place", () => {
+    const todos = [todo('cap', null, { raw: true, text: 'slides and call mum', notes: 'Deck is in Drive' })];
+    const result = applyOrganizeResult(
+      todos,
+      [category('work', 'Work')],
+      { captured: [captured('cap', ['Prepare slides', 'Work'], ['Call mum', 'Work'])], filed: [] },
+      { createId, now: 99 },
+    );
+    expect(result.todos.map((t) => t.notes)).toEqual(['Deck is in Drive', undefined]);
+  });
+
   it('tidies a capture even when it cannot be filed yet', () => {
     const todos = [todo('cap', null, { raw: true, text: 'um buy oat milk' })];
     const result = applyOrganizeResult(
@@ -331,6 +345,33 @@ describe('applyOrganizeResult', () => {
       { createId },
     );
     expect(result.todos[0].priority).toBe(true);
+  });
+});
+
+describe('notes', () => {
+  it('keeps line breaks and paragraphs but trims the edges', () => {
+    expect(cleanNotes('  Gate code 4412  \r\nRing twice\n\n\n\nAsk for Sam \n ')).toBe(
+      'Gate code 4412\nRing twice\n\nAsk for Sam',
+    );
+  });
+
+  it('caps a note at the length limit', () => {
+    expect(cleanNotes('x'.repeat(MAX_NOTES_LENGTH + 50))).toHaveLength(MAX_NOTES_LENGTH);
+  });
+
+  it('sets a note, and removes it when nothing is left', () => {
+    const plain = todo('a', null);
+    const noted = withNotes(plain, ' Bring the receipt ');
+    expect(noted.notes).toBe('Bring the receipt');
+    expect(withNotes(noted, '   \n ')).not.toHaveProperty('notes', expect.anything());
+    expect(JSON.parse(JSON.stringify(withNotes(noted, '')))).not.toHaveProperty('notes');
+  });
+
+  it('returns the same todo when the note is unchanged', () => {
+    const noted = todo('a', null, { notes: 'Bring the receipt' });
+    expect(withNotes(noted, 'Bring the receipt  ')).toBe(noted);
+    const plain = todo('b', null);
+    expect(withNotes(plain, '  ')).toBe(plain);
   });
 });
 

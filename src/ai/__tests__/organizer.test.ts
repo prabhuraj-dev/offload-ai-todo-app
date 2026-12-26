@@ -2,6 +2,7 @@ import { useAiStore } from '../../store/aiStore';
 import { useTodoStore } from '../../store/todoStore';
 import type { Todo } from '../../store/types';
 import { selectTargets } from '../organizer';
+import { buildUserMessage } from '../prompt';
 
 const todo = (id: string, patch: Partial<Todo> = {}): Todo => ({
   id,
@@ -93,5 +94,24 @@ describe('choosing to sort by hand', () => {
     expect(useTodoStore.getState().todos[0].raw).toBe(false);
     useTodoStore.getState().setOrganizeMode('ai');
     expect(selectTargets().entries).toEqual([]);
+  });
+});
+
+describe('notes', () => {
+  it('are saved without settling a capture, and never offered to AI', () => {
+    setList([todo('cap', { raw: true, text: 'call the bank' })]);
+    useTodoStore.getState().setTodoNotes('cap', ' Account ends 4412 ');
+    expect(useTodoStore.getState().todos[0]).toMatchObject({ notes: 'Account ends 4412', raw: true });
+    const { entries, todos } = selectTargets();
+    expect(entries).toHaveLength(1);
+    const sent = buildUserMessage({
+      entries,
+      todos,
+      categories: [],
+      allowNewCategories: true,
+      today: 'Friday, 25 December 2026',
+    });
+    expect(sent).toContain('call the bank');
+    expect(sent).not.toContain('4412');
   });
 });

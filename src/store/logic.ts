@@ -7,6 +7,7 @@ export const MIN_ITEMS_FOR_PATTERN = 5;
 export const MAX_TODO_LENGTH = 280;
 /** A raw capture may ramble, especially when dictated. AI boils it down to todos. */
 export const MAX_CAPTURE_LENGTH = 1000;
+export const MAX_NOTES_LENGTH = 2000;
 export const MAX_CATEGORY_NAME_LENGTH = 24;
 /** Guards the list against a reply that explodes one capture into dozens of rows. */
 export const MAX_TODOS_PER_CAPTURE = 20;
@@ -33,6 +34,24 @@ export function cleanCategoryName(name: string): string {
 
 export function cleanTodoText(text: string, maxLength = MAX_TODO_LENGTH): string {
   return text.trim().replace(/\s+/g, ' ').slice(0, maxLength).trim();
+}
+
+/** Tidies a note without flattening it: line breaks and paragraphs are the user's. */
+export function cleanNotes(notes: string): string {
+  return notes
+    .replace(/\r\n?/g, '\n')
+    .replace(/[^\S\n]+$/gm, '')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim()
+    .slice(0, MAX_NOTES_LENGTH)
+    .trim();
+}
+
+/** Sets or, with nothing left to say, removes a todo's note. */
+export function withNotes(todo: Todo, rawNotes: string): Todo {
+  const notes = cleanNotes(rawNotes);
+  if ((todo.notes ?? '') === notes) return todo;
+  return { ...todo, notes: notes || undefined };
 }
 
 export function findCategoryByName(categories: Category[], name: string): Category | undefined {
@@ -231,6 +250,8 @@ export function applyOrganizeResult(
         pinned: false,
         priority: entry.priority || item.priority,
         raw: false,
+        // A note written on the capture stays with the todo that takes its place.
+        notes: first ? entry.notes : undefined,
       });
     }
     // Nothing usable came back: keep what the person wrote, as an ordinary todo.

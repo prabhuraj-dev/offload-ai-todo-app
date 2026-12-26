@@ -24,6 +24,8 @@ export interface Todo {
    * into one or more clean todos. Without AI it simply stays as it is.
    */
   raw?: boolean;
+  /** Free-form detail the user added. Stays on the device: it is never sent to AI. */
+  notes?: string;
 }
 
 export type OrganizeMode = 'unset' | 'ai' | 'manual';

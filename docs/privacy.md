@@ -10,7 +10,7 @@ The short version: your list stays on your device, and the developer of Offload 
 
 Offload stores the following on your device only:
 
-- The todos you write, the groups they belong to, and whether they are done.
+- The todos you write, any notes you add to them, the groups they belong to, and whether they are done.
 - Your app settings, such as whether AI sorting is on and which model it uses.
 - Your API key for Claude or OpenAI, if you add one. It is kept in the iOS Keychain, is only readable while your device is unlocked, and is not included in iCloud Keychain sync.
 
@@ -32,6 +32,8 @@ While it is on, Offload sends the following directly from your device to the pro
 - Your API key for that provider, to authorize the request.
 
 Your key is also used to ask the provider which models it can use, when you open the model list in Settings.
+
+Notes you add to a todo are never sent.
 
 The provider is either Anthropic (Claude) or OpenAI, whichever you selected in the app.
 The request goes straight to that provider and does not pass through any server run by Offload.

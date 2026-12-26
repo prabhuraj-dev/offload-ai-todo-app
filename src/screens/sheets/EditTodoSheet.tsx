@@ -1,12 +1,12 @@
 import { Trash2, Zap } from 'lucide-react-native';
 import { useState } from 'react';
-import { StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { ChipRow } from '../../components/CategoryChip';
 import { Sheet } from '../../components/Sheet';
 import { Button, Card, Field, SectionLabel } from '../../components/ui';
 import { haptics } from '../../lib/haptics';
-import { MAX_TODO_LENGTH } from '../../store/logic';
+import { MAX_NOTES_LENGTH, MAX_TODO_LENGTH } from '../../store/logic';
 import { useTodoStore } from '../../store/todoStore';
 import { PRIORITY_COLOR, spacing, type as typography, useTheme } from '../../theme';
 
@@ -23,19 +23,25 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
   const updateTodoText = useTodoStore((s) => s.updateTodoText);
   const setTodoCategory = useTodoStore((s) => s.setTodoCategory);
   const setTodoPriority = useTodoStore((s) => s.setTodoPriority);
+  const setTodoNotes = useTodoStore((s) => s.setTodoNotes);
   const deleteTodo = useTodoStore((s) => s.deleteTodo);
   const [text, setText] = useState('');
+  const [notes, setNotes] = useState('');
 
   // Reset the draft only when a different todo is opened.
   const [syncedId, setSyncedId] = useState<string | null>(null);
   if (syncedId !== todoId) {
     setSyncedId(todoId);
-    if (todo) setText(todo.text);
+    if (todo) {
+      setText(todo.text);
+      setNotes(todo.notes ?? '');
+    }
   }
 
   const save = () => {
     // Closing without a change leaves the todo exactly as it is, so AI can still tidy a fresh capture.
     if (todoId && todo && text !== todo.text) updateTodoText(todoId, text);
+    if (todoId && todo && notes !== (todo.notes ?? '')) setTodoNotes(todoId, notes);
     onClose();
   };
 
@@ -43,7 +49,13 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
 
   return (
     <Sheet visible={!!todoId && !!todo} onClose={save} title="Edit todo">
-      <View style={styles.body}>
+      {/* Scrolls when the keyboard leaves less room than the fields need. */}
+      <ScrollView
+        style={styles.scroll}
+        contentContainerStyle={styles.body}
+        showsVerticalScrollIndicator={false}
+        keyboardShouldPersistTaps="handled"
+      >
         <Field
           accessibilityLabel="Todo text"
           value={text}
@@ -55,6 +67,18 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
           onSubmitEditing={save}
           style={styles.text}
         />
+        <View>
+          <SectionLabel>Notes</SectionLabel>
+          <Field
+            accessibilityLabel="Notes"
+            value={notes}
+            onChangeText={setNotes}
+            placeholder="Add details or links"
+            multiline
+            maxLength={MAX_NOTES_LENGTH}
+            style={styles.notes}
+          />
+        </View>
         <View>
           <SectionLabel>Group</SectionLabel>
           <View style={styles.chips}>
@@ -88,6 +112,8 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
             />
           </Card>
         ) : null}
+      </ScrollView>
+      <View style={styles.footer}>
         <View style={styles.actions}>
           <Button
             variant="danger"
@@ -108,8 +134,18 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: spacing.xl, gap: spacing.lg },
+  scroll: { flexGrow: 0 },
+  body: { paddingHorizontal: spacing.xl, gap: spacing.lg, paddingBottom: spacing.xs },
   text: { minHeight: 64, maxHeight: 140, textAlignVertical: 'top', paddingTop: spacing.md + 2 },
+  notes: {
+    minHeight: 76,
+    maxHeight: 148,
+    textAlignVertical: 'top',
+    paddingTop: spacing.md + 2,
+    fontWeight: '400',
+  },
+  // The gap sits on the footer, so rows that scroll are cut off clear of the buttons.
+  footer: { paddingHorizontal: spacing.xl, paddingTop: spacing.md },
   chips: { marginHorizontal: -spacing.xl },
   priority: {
     minHeight: 60,

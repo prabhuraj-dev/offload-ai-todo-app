@@ -1,6 +1,6 @@
-import { Sparkles } from 'lucide-react-native';
+import { Sparkles, TextAlignStart } from 'lucide-react-native';
 import { memo, useEffect, useRef, useState } from 'react';
-import { Pressable, StyleSheet, Text } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
   Easing,
   interpolate,
@@ -154,6 +154,11 @@ export const TodoRow = memo(function TodoRow({
           {todo.text}
         </Animated.Text>
       </Pressable>
+      {todo.notes ? (
+        <View accessible accessibilityLabel="Has notes">
+          <TextAlignStart size={15} color={theme.textTertiary} strokeWidth={2.2} />
+        </View>
+      ) : null}
       {tag ? (
         <Text numberOfLines={1} style={[typography.caption, styles.tag, { color: theme.textTertiary }]}>
           {tag}

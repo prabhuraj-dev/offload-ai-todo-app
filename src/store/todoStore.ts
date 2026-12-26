@@ -15,6 +15,7 @@ import {
   MAX_CAPTURE_LENGTH,
   moveTodo,
   nextCategoryColor,
+  withNotes,
 } from './logic';
 import type { AiModel, AiProvider, Category, OrganizeMode, OrganizeResult, Settings, Todo } from './types';
 
@@ -34,6 +35,8 @@ interface TodoState {
   updateTodoText: (id: string, text: string) => void;
   setTodoCategory: (id: string, categoryId: string | null) => void;
   setTodoPriority: (id: string, priority: boolean) => void;
+  /** Saves a todo's note. An empty note removes it. */
+  setTodoNotes: (id: string, notes: string) => void;
   toggleDone: (id: string) => void;
   deleteTodo: (id: string) => void;
   /** Moves a todo into a board section, before `beforeId` or at its end. */
@@ -126,6 +129,9 @@ export const useTodoStore = create<TodoState>()(
         set((s) => ({
           todos: s.todos.map((t) => (t.id === id && t.priority !== priority ? { ...t, priority } : t)),
         })),
+
+      setTodoNotes: (id, notes) =>
+        set((s) => ({ todos: s.todos.map((t) => (t.id === id ? withNotes(t, notes) : t)) })),
 
       toggleDone: (id) =>
         set((s) => ({

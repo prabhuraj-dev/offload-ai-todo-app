@@ -14,6 +14,8 @@ Built with React Native, Expo and TypeScript.
 - A Priority section at the top holds what needs doing soon.
 - Todos are shown grouped on one board.
   Hold a row to reorder it or drag it into another group, or into Priority.
+- Tap a todo to edit it, move it, or add notes to it.
+  A todo with notes shows a small marker on its row.
 - Checking a todo moves it to the Done view, kept in the same groups.
 - Everything is stored on the device.
   There is no account and no backend.
@@ -34,6 +36,7 @@ With it on, one request does all of the following for whatever was just added:
 An entry is saved exactly as typed the moment it is added, and replaced once AI answers.
 If AI is off, has no key, or fails, the entry simply stays as typed, so nothing is ever lost.
 
+Notes on a todo are never sent to the provider.
 AI never rewords a todo that is already on the list, never re-files one that was moved by hand, and never takes a todo out of Priority.
 To have AI look at existing todos again, tap the wand button above the list, pick the todos, and press Sort.
 "Sort everything again" in Settings does the same for the whole list.
