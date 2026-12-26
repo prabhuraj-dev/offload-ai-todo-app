@@ -40,27 +40,83 @@ EAS Metadata does not upload screenshots or the review contact, so finish those 
 ### Screenshots
 
 At least one set of 6.9 inch iPhone screenshots is required (1320 x 2868 pixels).
-A ready set is in `docs/screenshots/`:
+A ready set of seven is in `docs/store/screenshots/`, each a capture of the app in a device frame under a short caption.
+Upload them in this order:
 
-- `iphone-6.9/` holds the seven screenshots at 1320 x 2868, the size App Store Connect asks for.
-- `iphone-6.3/` holds the same screenshots at 1206 x 2622, exactly as the simulator rendered them.
+1. `01-board.png` - "Clear your head." The board with Priority and groups.
+2. `02-capture.png` - "Type it the way you think it." One sentence holding three todos, about to be sent.
+3. `03-ai.png` - "One sentence in. Three todos out." The same sentence, split and filed by AI.
+4. `04-voice.png` - "Or just say it." The composer while it listens.
+5. `05-notes.png` - "Details where you need them." The edit sheet with notes, groups and Priority.
+6. `06-dark.png` - "Easy on the eyes." The board in dark mode.
+7. `07-done.png` - "Done feels good." The Done view.
 
-The 6.9 inch set is the 6.3 inch capture scaled up by 9 percent, because the test simulator was a 6.3 inch iPhone.
-For pixel-exact 6.9 inch screenshots, run the app in an iPhone Pro Max simulator and capture again with Cmd+S.
+App Store Connect scales the 6.9 inch set down for smaller iPhones, so no other size is needed.
+The app is iPhone only, so no iPad screenshots are needed.
 All files are opaque PNGs, since App Store Connect rejects screenshots with transparency.
 
-1. `01-board.png` - the board in light mode with four groups of todos.
-2. `02-composer.png` - a todo being typed with the keyboard up.
-3. `03-sorting.png` - the "Sorting with Claude" pill while AI files a new todo.
-4. `04-drag.png` - a todo lifted mid-drag between two groups.
-5. `05-done.png` - the Done view.
-6. `06-dark.png` - the board in dark mode.
-7. `07-settings.png` - Settings, with AI sorting and groups.
+### App preview
 
-The app is iPhone only, so no iPad screenshots are needed.
+`docs/store/preview/offload-preview.mp4` is a 28 second app preview for the same 6.9 inch slot.
+It shows only the app itself: a sentence typed in, AI turning it into three todos, a todo checked off, the notes on a todo, dark mode and the Done view.
+The AI step is a real request to OpenAI, recorded as it happened.
 
-These screenshots were taken before voice input and the Priority section were added.
-The composer now shows a microphone and the board has a Priority section at the top, so capture the set again before submitting an update.
+The file follows Apple's app preview specification: 886 x 1920, 30 frames per second, H.264 High profile level 4.0 at about 8 Mbps, with a silent stereo AAC track.
+A preview may run 15 to 30 seconds and weigh up to 500 MB.
+Upload it in the same place as the screenshots, and it plays before them on the product page.
+After the upload, choose the poster frame in App Store Connect.
+The moment around 7 seconds, with the "Tidying up" pill on screen, makes a good one.
+
+### Header and search results
+
+Apple's product page header and search results image are optional artwork shown above the product page and in search.
+Both are in `docs/store/header/`:
+
+- `product-page-header.png` - 3840 x 1646 (21:9), for the top of the product page.
+- `search-results.png` - 3840 x 2560 (3:2), for search results.
+
+Each carries one idea, the line "Get it out of your head." over three todos, on the same aurora as the app icon.
+That key art sits inside the safe area of Apple's templates, the part every device shows: 1646 x 661 at 1097, 493 for the header and 2168 x 1030 at 836, 765 for the search image.
+The faint todos around it are backdrop and may be cropped.
+
+Upload both in App Store Connect on the app version page, under Product Page Information, in the Header and Search Results tab.
+This artwork is new, so check the sizes the upload dialog asks for before uploading, and adjust the two `drawBanner` calls in `scripts/store/art.swift` if Apple has changed them.
+
+### Making the artwork again
+
+Everything in `docs/store/` is made by two scripts, so it can be redone after a UI change.
+
+```bash
+swift scripts/store/art.swift
+```
+
+This reads the raw Simulator captures in `docs/store/raw/` (1206 x 2622, from a 6.3 inch iPhone) and writes the seven screenshots, the header and the search image.
+Captions live in the `shots` list at the top of the script.
+To replace a capture, set a tidy status bar, take the screenshot and save it under the same name:
+
+```bash
+xcrun simctl status_bar booted override --time "9:41" --batteryState discharging --batteryLevel 100 --cellularBars 4 --wifiBars 3
+```
+
+```bash
+xcrun simctl io booted screenshot docs/store/raw/01-board.png
+```
+
+The preview is cut from a screen recording:
+
+```bash
+xcrun simctl io booted recordVideo --codec h264 recording.mov
+```
+
+```bash
+swift scripts/store/preview.swift recording.mov docs/store/preview/offload-preview.mp4 3.3-4.55 4.55-5.1@0.3 5.1-6.2 7.6-14.2 19.7-22.8 24.85-26.5 27.6-29.75 30.5-34.2 36.3-37.2 39.0-41.2 45.55-49.0
+```
+
+Each argument after the two file names is a stretch of the recording to keep, in seconds, and `@0.3` plays that stretch at 30 percent speed.
+The numbers above belong to the recording the current preview was cut from, so a new recording needs its own.
+Cut where the screen is at rest, because the stretches are joined with hard cuts.
+Stop the recording with Ctrl+C, and do not take screenshots while it runs: each one makes the Dynamic Island flicker in the recording.
+The recording itself is not kept in the repo.
 
 ### App Privacy answers
 
