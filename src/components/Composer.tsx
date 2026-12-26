@@ -50,6 +50,12 @@ export type TextInputRef = ComponentRef<typeof TextInput>;
 
 export const COMPOSER_HEIGHT = 54;
 
+const INPUT_LINE_HEIGHT = 22;
+/** The field grows with its text up to this many lines, then scrolls. */
+const INPUT_MAX_LINES = 5;
+/** Centres a single line in the bar. */
+const INPUT_PADDING = (COMPOSER_HEIGHT - INPUT_LINE_HEIGHT) / 2;
+
 /** How far above the dock the list starts dissolving. */
 const FADE_LEAD = 64;
 const ACTION_SIZE = 38;
@@ -168,6 +174,8 @@ export function Composer({
   const { listening, problem, dismissProblem, cancel: cancelDictation } = dictation;
   // Speech recognition needs the device's own recognizer. The web preview has no dependable one.
   const canDictate = Platform.OS !== 'web';
+  // A browser text area does not grow with its text, so the web preview keeps one line.
+  const canWrap = Platform.OS !== 'web';
   const action: Action = listening ? 'stop' : hasText || !canDictate ? 'send' : 'mic';
 
   useEffect(() => {
@@ -272,9 +280,16 @@ export function Composer({
           ]}
         >
           <Glass radius={COMPOSER_HEIGHT / 2} style={styles.bar}>
-            <Animated.View style={leadingStyle}>
-              <LeadingIcon size={20} color={aiMode ? theme.accent : theme.textSecondary} strokeWidth={2.2} />
-            </Animated.View>
+            {/* The controls keep to the bottom line while the field grows upwards. */}
+            <View style={styles.edge}>
+              <Animated.View style={leadingStyle}>
+                <LeadingIcon
+                  size={20}
+                  color={aiMode ? theme.accent : theme.textSecondary}
+                  strokeWidth={2.2}
+                />
+              </Animated.View>
+            </View>
             <TextInput
               ref={inputRef}
               accessibilityLabel="New todo"
@@ -287,13 +302,19 @@ export function Composer({
               placeholderTextColor={listening ? theme.accent : theme.textTertiary}
               selectionColor={theme.accent}
               maxLength={maxLength}
+              // Long entries wrap instead of sliding out of sight. Return still adds the todo.
+              multiline={canWrap}
+              // The whole height of the bar focuses the field, not just the line of text.
+              hitSlop={{ top: INPUT_PADDING, bottom: INPUT_PADDING }}
               returnKeyType="done"
               submitBehavior="submit"
               enablesReturnKeyAutomatically
               autoCapitalize="sentences"
               style={[typography.body, styles.input, webNoOutline, { color: theme.text }]}
             />
-            <ActionButton action={action} level={dictation.level} onPress={pressAction} />
+            <View style={styles.edge}>
+              <ActionButton action={action} level={dictation.level} onPress={pressAction} />
+            </View>
           </Glass>
         </View>
       </Animated.View>
@@ -310,14 +331,25 @@ const styles = StyleSheet.create({
   // A box shadow is drawn from the view's shape, so it stays cheap on a see-through view.
   shadow: { borderRadius: COMPOSER_HEIGHT / 2 },
   bar: {
-    height: COMPOSER_HEIGHT,
+    minHeight: COMPOSER_HEIGHT,
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-end',
     paddingLeft: spacing.lg,
     paddingRight: spacing.sm + 1,
     gap: spacing.md,
   },
-  input: { flex: 1, height: '100%', fontSize: 17, paddingVertical: 0 },
+  edge: { height: COMPOSER_HEIGHT, justifyContent: 'center' },
+  input: {
+    flex: 1,
+    fontSize: 17,
+    lineHeight: INPUT_LINE_HEIGHT,
+    // The gap above and below belongs to the bar, not the field, so text that
+    // scrolls never runs into the bar's edge.
+    marginVertical: INPUT_PADDING,
+    paddingVertical: 0,
+    maxHeight: INPUT_LINE_HEIGHT * INPUT_MAX_LINES,
+    textAlignVertical: 'top',
+  },
   action: { width: ACTION_SIZE, height: ACTION_SIZE, alignItems: 'center', justifyContent: 'center' },
   actionLayer: {
     position: 'absolute',
