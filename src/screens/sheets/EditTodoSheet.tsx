@@ -18,7 +18,12 @@ interface EditTodoSheetProps {
 
 export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetProps) {
   const theme = useTheme();
-  const todo = useTodoStore((s) => s.todos.find((t) => t.id === todoId));
+  const current = useTodoStore((s) => s.todos.find((t) => t.id === todoId));
+  // The sheet takes a moment to slide away. Until it is gone it keeps showing
+  // the todo it was opened for, instead of going blank halfway down.
+  const [shown, setShown] = useState(current);
+  if (current && current !== shown) setShown(current);
+  const todo = current ?? shown;
   const categories = useTodoStore((s) => s.categories);
   const updateTodoText = useTodoStore((s) => s.updateTodoText);
   const setTodoCategory = useTodoStore((s) => s.setTodoCategory);
@@ -32,23 +37,23 @@ export function EditTodoSheet({ todoId, onClose, onAddCategory }: EditTodoSheetP
   const [syncedId, setSyncedId] = useState<string | null>(null);
   if (syncedId !== todoId) {
     setSyncedId(todoId);
-    if (todo) {
-      setText(todo.text);
-      setNotes(todo.notes ?? '');
+    if (current) {
+      setText(current.text);
+      setNotes(current.notes ?? '');
     }
   }
 
   const save = () => {
     // Closing without a change leaves the todo exactly as it is, so AI can still tidy a fresh capture.
-    if (todoId && todo && text !== todo.text) updateTodoText(todoId, text);
-    if (todoId && todo && notes !== (todo.notes ?? '')) setTodoNotes(todoId, notes);
+    if (todoId && current && text !== current.text) updateTodoText(todoId, text);
+    if (todoId && current && notes !== (current.notes ?? '')) setTodoNotes(todoId, notes);
     onClose();
   };
 
   const selectedId = todo && categories.some((c) => c.id === todo.categoryId) ? todo.categoryId : null;
 
   return (
-    <Sheet visible={!!todoId && !!todo} onClose={save} title="Edit todo">
+    <Sheet visible={!!todoId && !!current} onClose={save} title="Edit todo">
       {/* Scrolls when the keyboard leaves less room than the fields need. */}
       <ScrollView
         style={styles.scroll}
