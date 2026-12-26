@@ -13,6 +13,7 @@ import { PressableScale } from '../../components/PressableScale';
 import { SegmentedControl } from '../../components/SegmentedControl';
 import { Button, Field } from '../../components/ui';
 import { haptics } from '../../lib/haptics';
+import { links } from '../../lib/links';
 import { useAiStore } from '../../store/aiStore';
 import { useTodoStore } from '../../store/todoStore';
 import type { AiProvider } from '../../store/types';
@@ -171,21 +172,33 @@ export function AiKeyForm({
       ) : null}
 
       <Text style={[typography.footnote, styles.note, { color: theme.textSecondary }]}>
-        Your key is stored in this iPhone&apos;s Keychain. Todos travel straight from this device to {name} to
-        be sorted, and nowhere else.
+        With AI sorting on, the text of your todos and the names of your groups are sent from this iPhone
+        straight to {name}, and nowhere else. Notes are never sent. Your key stays in this iPhone&apos;s
+        Keychain.
       </Text>
 
-      {editing ? (
+      <View style={styles.links}>
+        {editing ? (
+          <PressableScale
+            accessibilityRole="link"
+            accessibilityLabel={keyLinkLabel}
+            onPress={() => void Linking.openURL(providerKeyPages[provider])}
+            style={styles.link}
+          >
+            <Text style={[typography.footnote, { color: theme.accent }]}>{keyLinkLabel}</Text>
+            <ExternalLink size={13} color={theme.accent} strokeWidth={2.4} />
+          </PressableScale>
+        ) : null}
         <PressableScale
           accessibilityRole="link"
-          accessibilityLabel={keyLinkLabel}
-          onPress={() => void Linking.openURL(providerKeyPages[provider])}
+          accessibilityLabel="Privacy policy"
+          onPress={() => void Linking.openURL(links.privacy)}
           style={styles.link}
         >
-          <Text style={[typography.footnote, { color: theme.accent }]}>{keyLinkLabel}</Text>
+          <Text style={[typography.footnote, { color: theme.accent }]}>Privacy policy</Text>
           <ExternalLink size={13} color={theme.accent} strokeWidth={2.4} />
         </PressableScale>
-      ) : null}
+      </View>
 
       {editing || showSubmitWhenSaved ? (
         <Button
@@ -212,5 +225,6 @@ const styles = StyleSheet.create({
   },
   savedLabel: { flex: 1 },
   note: { fontWeight: '400' },
-  link: { flexDirection: 'row', alignItems: 'center', gap: 5, alignSelf: 'flex-start' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: spacing.lg, rowGap: spacing.sm },
+  link: { flexDirection: 'row', alignItems: 'center', gap: 5 },
 });

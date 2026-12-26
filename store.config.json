@@ -39,11 +39,11 @@
           "checklist",
           "organize",
           "planner",
-          "reminders",
+          "dictation",
           "productivity",
           "brain dump",
           "focus",
-          "gtd"
+          "voice"
         ],
         "releaseNotes": "The first release of Offload.",
         "marketingUrl": "https://github.com/prabhuraj-dev/offload-ai-todo-app",

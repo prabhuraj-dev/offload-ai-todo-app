@@ -30,8 +30,12 @@ yarn-error.*
 .DS_Store
 *.pem
 
-# local env files
-.env*.local
+# private notes that stay on this machine, such as the App Store submission guide
+/private/
+
+# env files: nothing in this app reads one, and a key must never be committed
+.env
+.env.*
 
 # typescript
 *.tsbuildinfo

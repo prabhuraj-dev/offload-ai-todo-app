@@ -1,6 +1,6 @@
 # Offload privacy policy
 
-Last updated: December 25, 2026
+Last updated: December 26, 2026
 
 Offload is a todo app for iPhone.
 This policy explains what happens to your information when you use it.
@@ -16,6 +16,10 @@ Offload stores the following on your device only:
 
 There is no account, no sign up, and no server operated by Offload.
 The developer has no access to anything listed above.
+
+If you back up your iPhone, to iCloud or to a computer, iOS includes Offload's list and settings in that backup, as it does for other apps.
+The backup belongs to you and is handled by Apple under your Apple Account.
+Your API key is tied to this device and is not restored onto another one.
 
 ## What leaves your device
 
